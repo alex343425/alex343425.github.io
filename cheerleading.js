@@ -172,7 +172,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       // 第一張圖必定為該同名 png 檔
       let img1 = document.createElement('img');
-      img1.src = `./charimg/${baseIdStr}.png`;
+      img1.src = `./charimg/${baseIdStr}.webp`;
       img1.style.maxWidth = '100%';
       img1.style.display = 'block';
       img1.style.margin = '0 auto 15px auto';
@@ -189,7 +189,7 @@ document.addEventListener("DOMContentLoaded", function () {
       // 如果個位數小於 5，則從 5 往回檢查有無第二張圖
       if (!isNaN(lastDigit) && lastDigit < 5) {
           for (let i = 5; i > lastDigit; i--) {
-              let testUrl = `./charimg/${prefix}${i}.png`;
+              let testUrl = `./charimg/${prefix}${i}.webp`;
               
               // 透過 Image 物件非同步驗證圖片是否存在
               let exists = await new Promise(resolve => {

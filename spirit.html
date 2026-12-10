@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <script src="site-image-fallback.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>精靈技能搜尋</title>
     <link rel="stylesheet" href="skill-translation.css?v=20261113-1">
@@ -990,7 +991,7 @@
             const artContainer = document.createElement('div');
             artContainer.className = 'standing-art-container';
             const art = document.createElement('img');
-            art.src = `./charimg/${spirit.id}.png`;
+            art.src = `./charimg/${spirit.id}.webp`;
             art.alt = `${spirit.n} 立繪`;
             art.loading = 'lazy';
             art.addEventListener('error', () => {

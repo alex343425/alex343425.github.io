@@ -1561,8 +1561,8 @@ for x, y in d.items():
         x2 = f"{(int(x) // 10)}5"
         url2 = f"https://sp-assets.otogi-frontier.com/prodassets/SPBrowser/CharaStand/Posing/{x2}.webp"
 
-        img1_path = f"{path}/charimg/{x}.png"
-        img2_path = f"{path}/charimg/{x2}.png"
+        img1_path = f"{path}/charimg/{x}.webp"
+        img2_path = f"{path}/charimg/{x2}.webp"
 
         def download_image(target_url, save_path, char_id):
             # 如果 JSON 變了，但本地其實已經有這張圖片，也可以選擇跳過
@@ -1574,18 +1574,18 @@ for x, y in d.items():
                 response = requests.get(target_url, timeout=10)
                 if response.status_code == 200:
                     try:
-                        # 將 WebP 轉成 PNG
+                        # 以品質 85 儲存網站用的 WebP
                         image = Image.open(BytesIO(response.content))
 
                         # 若有透明通道則保留
                         if image.mode not in ("RGB", "RGBA"):
                             image = image.convert("RGBA")
 
-                        image.save(save_path, format="PNG")
-                        print(f"[{char_id}] WebP 下載並轉成 PNG 成功！儲存至 {save_path}")
+                        image.save(save_path, format="WEBP", quality=85, method=4, alpha_quality=100)
+                        print(f"[{char_id}] WebP 下載並儲存成功！儲存至 {save_path}")
 
                     except Exception as e:
-                        print(f"[{char_id}] WebP 轉 PNG 失敗: {e}")
+                        print(f"[{char_id}] WebP 儲存失敗: {e}")
 
                 elif response.status_code == 404:
                     print(f"[{char_id}] 網頁回傳 404 (圖片不存在)，跳過。")
