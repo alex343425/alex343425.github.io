@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f0f2f5">
+  <meta name="description" content="ドットアビスのRANK 4以上・レアリティ3と4の装備、能力値と鑑定効果を検索。">
+  <title>装備図鑑 | ドットアビス</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./catalog-data.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div>
+        <p class="game-name" data-i18n="game">ドットアビス</p>
+        <h1 data-i18n="title">装備図鑑</h1>
+        <p class="scope" data-i18n="scope">RANK 4以上の武器・防具・アクセサリ。金枠と赤枠の装備を収録。</p>
+      </div>
+      <div class="showcase" aria-hidden="true">
+        <div class="tile tile-gold"><img src="./assets/equipment/42033001.png" width="84" height="84" alt=""></div>
+        <div class="tile tile-red"><img src="./assets/equipment/41083008.png" width="104" height="104" alt=""></div>
+        <div class="tile tile-gold"><img src="./assets/equipment/43003004.png" width="84" height="84" alt=""></div>
+      </div>
+    </header>
+
+    <section class="lookup" aria-label="絞り込み" data-label="filters">
+      <form id="filters" class="filters">
+        <label class="search-field">
+          <span data-i18n="search">装備名・効果で検索</span>
+          <span class="search-wrap">
+            <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="例：弓兵、会心率、紋章">
+          </span>
+        </label>
+        <label>
+          <span>RANK</span>
+          <select id="rank"></select>
+        </label>
+        <label>
+          <span data-i18n="rarity">レアリティ</span>
+          <select id="rarity"></select>
+        </label>
+        <label>
+          <span data-i18n="category">分類</span>
+          <select id="category"></select>
+        </label>
+        <button type="reset" class="reset" data-i18n="reset">リセット</button>
+        <label class="checkbox-filter">
+          <input id="crit-attack-only" type="checkbox">
+          <span data-i18n="critAttackOnly">会心時の攻撃UPのみ</span>
+        </label>
+      </form>
+    </section>
+
+    <div class="toolbar">
+      <div class="result-info">
+        <p id="results" aria-live="polite" data-i18n="loading">読み込み中</p>
+        <p class="scroll-hint" data-i18n="scroll">横にスクロールして全列を表示</p>
+      </div>
+      <div class="locale" role="group" aria-label="表示言語" data-label="language">
+        <button type="button" lang="ja" data-lang="ja" aria-pressed="true">日本語</button>
+        <button type="button" lang="zh-Hant" data-lang="zh-Hant" aria-pressed="false">繁體中文</button>
+      </div>
+    </div>
+
+    <noscript><p>JavaScript を有効にしてください。請啟用 JavaScript。</p></noscript>
+    <section class="table-window" id="table-window" tabindex="0" aria-label="装備一覧" data-label="table">
+      <table>
+        <colgroup>
+          <col class="col-image"><col class="col-name"><col class="col-category">
+          <col class="col-rank"><col class="col-rarity"><col class="col-crest"><col class="col-parameter">
+          <col class="col-effect1"><col class="col-effect2"><col class="col-effect3">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="image">画像</th>
+            <th scope="col" data-i18n="name">装備名</th>
+            <th scope="col" data-i18n="category">分類</th>
+            <th scope="col">RANK</th>
+            <th scope="col" data-i18n="rarity">レアリティ</th>
+            <th scope="col" data-i18n="crest">紋章</th>
+            <th scope="col" data-i18n="parameter">能力値範囲</th>
+            <th scope="col" data-i18n="effect1">効果1</th>
+            <th scope="col" data-i18n="effect2">効果2</th>
+            <th scope="col" data-i18n="effect3">効果3</th>
+          </tr>
+        </thead>
+        <tbody id="equipment"></tbody>
+      </table>
+    </section>
+
+    <footer>
+      <p data-i18n="statNote">能力値は基礎値と抽選加算値の合計。効果欄には抽選可能な最小値と最大値を表示。</p>
+      <p data-i18n="dataNote">同じ装備は1行にまとめ、鑑定できるものを優先します。紋章はマスターデータの装備区分に従います。</p>
+      <p data-i18n="translationNote">繁體中文は AbyssMod の訳文を優先し、未収録の項目を補訳しています。</p>
+      <p class="source">
+        <span id="snapshot"></span>
+        <a id="source" href="https://github.com/DotAbyss/Masterdata" target="_blank" rel="noopener">DotAbyss / Masterdata</a>
+      </p>
+    </footer>
+  </main>
+
+  <dialog id="pool-dialog" aria-labelledby="pool-title">
+    <div class="dialog-top">
+      <div>
+        <h2 id="pool-title"></h2>
+        <p id="pool-item"></p>
+      </div>
+      <form method="dialog">
+        <button type="submit" data-i18n="close" autofocus>閉じる</button>
+      </form>
+    </div>
+    <ul id="pool-effects"></ul>
+  </dialog>
+</body>
+</html>
