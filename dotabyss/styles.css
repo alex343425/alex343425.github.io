@@ -57,18 +57,8 @@ button, select, input {
 }
 h1 { margin: 0; font-size: clamp(2rem, 3.4vw, 3.25rem); font-weight: 780; line-height: 1.12; }
 .scope { margin: 11px 0 0; color: var(--soft); line-height: 1.55; }
-.showcase { display: flex; align-items: center; gap: 8px; flex: none; }
-.tile {
-  display: grid;
-  place-items: center;
-  border: 1px solid;
-  padding: 4px;
-  border-radius: 6px;
-  box-shadow: inset 0 0 0 3px var(--surface);
-}
-.tile img { display: block; object-fit: contain; }
-.tile-gold { border-color: #d5b16b; background: #fff9ea; }
-.tile-red { border-color: #d5999c; background: #fff1f1; transform: translateY(-5px); }
+.showcase { display: flex; align-items: center; gap: 4px; flex: none; }
+.showcase .icon { width: clamp(104px, 11vw, 152px); }
 
 .lookup {
   border: 1px solid var(--line);
@@ -151,8 +141,8 @@ button:hover { border-color: var(--primary); }
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-table { width: 100%; min-width: 1280px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
-.col-image { width: 67px; }
+table { --image-column: 112px; width: 100%; min-width: 1280px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.col-image { width: var(--image-column); }
 .col-name { width: 164px; }
 .col-category { width: 119px; }
 .col-rank { width: 62px; }
@@ -189,8 +179,53 @@ tbody th, td {
 tbody th { font-size: .94rem; font-weight: 720; }
 .item-id, .minor { display: block; margin-top: 3px; font-size: .78rem; color: var(--muted); font-weight: 450; }
 .item-id { font-family: Consolas, monospace; }
-.icon { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); background: var(--surface); border-radius: 4px; }
-.icon img { display: block; width: 40px; height: 40px; object-fit: contain; }
+/* Leave room around the 176-unit frame for the protruding rank and type badges. */
+.icon, .icon > * {
+  aspect-ratio: 1;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  background-size: 89%;
+}
+.icon > * { position: absolute; }
+.icon-art { width: 77%; object-fit: contain; filter: drop-shadow(2px 2px #000); }
+.icon-rank {
+  width: 40%;
+  right: 0;
+  top: 0;
+  background-size: auto 49%, contain;
+}
+.showcase .icon-rank { width: 36.4%; right: 1.8%; top: 1.8%; background-size: auto 41%, contain; }
+.icon-crest { width: 30.3%; left: 0.85%; top: 40.6%; background-size: contain; }
+.icon-type {
+  width: 33%;
+  left: 0;
+  bottom: 0;
+  --badge-color: #f84f7f;
+}
+.icon-type.armor { --badge-color: #78a1fe; }
+.icon-type.accessory { --badge-color: #fedf00; }
+.icon-type::before {
+  content: "";
+  position: absolute;
+  inset: 15%;
+  transform: rotate(45deg);
+  background: #222238;
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 0 3px var(--badge-color);
+}
+.icon-type::after {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  background: var(--type-image) center / contain no-repeat;
+}
+.showcase .icon-type::before { box-shadow: inset 0 0 0 2px #000, inset 0 0 0 5px var(--badge-color); }
+.icon-type.accessory::before { transform: none; }
 .rarity-3 { border-color: #d5b16b; color: var(--gold); background: #fff9ea; }
 .rarity-4 { border-color: #d5999c; color: var(--red); background: #fff1f1; }
 .center { text-align: center; }
@@ -253,22 +288,20 @@ dialog::backdrop { background: #22384e65; }
     background: var(--row);
   }
   thead th:first-child, tbody tr > :first-child { left: 0; }
-  thead th:nth-child(2), tbody th[scope="row"] { left: 67px; box-shadow: 1px 0 var(--line); }
+  thead th:nth-child(2), tbody th[scope="row"] { left: var(--image-column); box-shadow: 1px 0 var(--line); }
   tbody tr > .empty { position: static; }
 }
 @media (max-width: 860px) {
   .shell { width: calc(100% - 36px); }
   .masthead { min-height: 0; padding: 20px; }
-  .showcase .tile { padding: 2px; }
-  .showcase img { width: 58px; height: 58px; }
-  .showcase .tile-red img { width: 72px; height: 72px; }
+  .showcase .icon { width: 84px; }
   .filters { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
   .search-field { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
   .shell { width: calc(100% - 24px); margin-top: 12px; }
   .masthead { gap: 10px; padding: 16px; }
-  .showcase .tile:not(.tile-red) { display: none; }
+  .showcase .icon:not(:nth-child(2)) { display: none; }
   .scope { font-size: .875rem; }
   .lookup { padding: 12px; }
   .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }

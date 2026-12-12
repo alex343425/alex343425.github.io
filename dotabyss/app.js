@@ -169,25 +169,42 @@ function showPool(item) {
   $("pool-dialog").showModal();
 }
 
-function tableRow(item) {
-  const row = node("tr");
-  const picture = node("td");
-  const icon = node("span", `icon rarity-${item.rarity}`);
-  if (item.image) {
-    const image = node("img");
-    image.src = `./assets/equipment/${item.image}.png`;
-    image.alt = "";
-    image.width = 40;
-    image.height = 40;
-    image.loading = "lazy";
-    icon.append(image);
-  } else {
+function equipmentIcon(item) {
+  const icon = node("span", "icon");
+  if (!item.image) {
     icon.textContent = "—";
     icon.setAttribute("role", "img");
     icon.setAttribute("aria-label", t("imageUnavailable"));
     icon.title = t("imageUnavailable");
+    return icon;
   }
-  picture.append(icon);
+  // Thumbnail_Equipment_174 caps the decoration at RANK 5, independently of the digit.
+  const color = item.rarity === 4 ? "red" : "gold";
+  const variant = item.rank === 4 ? 2 : 3;
+  const type = item.kind === "accessory" ? "3010" : item.category;
+  const layer = (name) => `url("./assets/frames/${name}.png")`;
+  icon.style.backgroundImage = layer(`${color}-${variant}`);
+  const art = node("img", "icon-art");
+  art.src = `./assets/equipment/${item.image}.png`;
+  art.alt = "";
+  art.loading = "lazy";
+  const rank = node("span", "icon-rank");
+  rank.style.backgroundImage = `${layer(`digit-${item.rank}`)}, ${layer(`${color}-rank-${variant}`)}`;
+  const badge = node("span", `icon-type ${item.kind}`);
+  badge.style.setProperty("--type-image", layer(`type-${type}`));
+  icon.append(art, rank, badge);
+  if (item.crest) {
+    const crest = node("span", "icon-crest");
+    crest.style.backgroundImage = layer(`crest-${item.crest}`);
+    icon.append(crest);
+  }
+  return icon;
+}
+
+function tableRow(item) {
+  const row = node("tr");
+  const picture = node("td");
+  picture.append(equipmentIcon(item));
   const name = node("th", null, item.name[language]);
   name.scope = "row";
   name.append(node("small", "item-id", item.id));
@@ -307,5 +324,10 @@ for (const button of document.querySelectorAll("[data-lang]")) {
   });
 }
 
+// Same three equipment variants as the in-game example.
+for (const id of [18140440, 15040541, 15030531]) {
+  const item = catalog?.items.find((entry) => entry.id === id);
+  if (item) $("showcase").append(equipmentIcon(item));
+}
 translateControls();
 render();
