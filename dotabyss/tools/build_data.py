@@ -226,7 +226,8 @@ def main():
                         preferred = LEGACY_POOLS.index(same_numbers) + 1 if same_numbers in LEGACY_POOLS else None
                         pool = preferred if preferred and preferred not in pools else max([4, *pools]) + 1
                         pool_by_signature[signature] = pool
-                        pools[pool] = numbers
+                        pools[pool] = [{"id": c["enchantment_no"], "weight": c["weight"]}
+                                       for c in candidates]
                     pool = pool_by_signature[signature]
             image = entry["asset_id"]
             assert entry["mana_type"] in (0, 2, 3), entry

@@ -35,6 +35,8 @@ const strings = {
   appraisalNo: ["鑑定不可", "不可鑑定"],
   noThird: ["第3効果なし", "無第三格"],
   pool: ["ランダム効果プール", "隨機能力池"],
+  chance: ["抽選確率", "抽中機率"],
+  poolNote: ["確率は参考値です。効果1・2と同じ効果が候補に含まれる場合、確率が変わることがあります。", "僅供參考，若能力池有與前兩個效果相符效果時可能有變動"],
   close: ["閉じる", "關閉"],
   snapshot: ["データ更新", "資料快照"],
   statNote: ["能力値は基礎値と抽選加算値の合計。効果欄には抽選可能な最小値と最大値を表示。",
@@ -161,9 +163,13 @@ function getSearchData(item, ids) {
 function showPool(item) {
   $("pool-title").textContent = `${t("pool")} ${item.pool}`;
   $("pool-item").textContent = `${item.name[language]} · ${t("effect3")} · ${t(item.appraisal ? "appraisalYes" : "appraisalNo")}`;
-  $("pool-effects").replaceChildren(...catalog.pools[item.pool].map((id) => {
+  const pool = catalog.pools[item.pool];
+  const total = pool.reduce((sum, effect) => sum + effect.weight, 0);
+  $("pool-effects").replaceChildren(...pool.map(({id, weight}) => {
     const entry = node("li");
-    entry.append(effectContent(id));
+    const chance = node("div", "pool-chance");
+    chance.append(node("small", "minor", t("chance")), `${(100 * weight / total).toFixed(2)}%`);
+    entry.append(effectContent(id), chance);
     return entry;
   }));
   $("pool-dialog").showModal();

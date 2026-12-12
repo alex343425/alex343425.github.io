@@ -273,9 +273,11 @@ dialog::backdrop { background: #22384e65; }
 .dialog-top h2 { margin: 0; font-size: 1.33rem; }
 .dialog-top p { margin: 4px 0 0; color: var(--soft); font-size: .875rem; }
 .dialog-top button { padding: 5px 11px; min-height: 35px; }
-#pool-effects { list-style: none; margin: 0; padding: 2px 20px 13px; }
-#pool-effects li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+#pool-effects { list-style: none; margin: 0; padding: 2px 20px; }
+#pool-effects li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
 #pool-effects li:last-child { border-bottom: 0; }
+.pool-chance { text-align: right; font-variant-numeric: tabular-nums; font-weight: 670; color: var(--accent); }
+.pool-note { margin: 0; padding: 12px 20px; border-top: 1px solid var(--line); color: var(--muted); background: var(--header); font-size: .875rem; }
 
 @media (max-width: 1350px) {
   .scroll-hint { display: block; }
