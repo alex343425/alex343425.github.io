@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>單技能傷害計算器｜童話前線</title>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script defer src="damage.js?v=2"></script>
+  <script defer src="presets.js?v=4"></script>
+  <script defer src="app.js?v=4"></script>
+</head>
+<body>
+  <header><div class="wrap">
+    <a href="../index.html">‹　技能搜尋</a>
+    <h1>單技能傷害計算器</h1>
+    <button id="reset">重設條件</button>
+  </div></header>
+  <main class="wrap">
+    <div id="catalogStatus" role="status">正在載入一般限定角色…</div>
+    <div class="finder" hidden id="finder">
+      <label for="find" id="catalogCount">一般限定</label>
+      <input type="search" id="find" placeholder="角色名、ID、屬性或武器" autocomplete="off">
+      <select id="matches" aria-label="角色搜尋結果" hidden></select>
+    </div>
+    <section class="intro">
+      <img id="portrait" width="76" height="76" alt="" hidden>
+      <div class="character-choice">
+        <label for="preset">出手情境</label>
+        <select id="preset">
+          <option value="custom">自訂單技能</option>
+        </select>
+        <div id="sequence"></div>
+      </div>
+      <div id="souls" class="switch" role="group" aria-label="人類魂配置">
+        <button data-dual="0" aria-pressed="false">5 攻魂</button>
+        <button data-dual="1" aria-pressed="true">5 二刀流</button>
+      </div>
+    </section>
+    <div id="conditions"></div>
+    <section id="scenario" class="panel" hidden>
+      <div class="options">
+        <label>角色階段<select id="level"></select></label>
+        <label>機率效果（含暴擊）<select id="procs"><option value="on">視為成功</option><option value="off">視為未發動</option></select></label>
+        <label>第二招刻印<select id="stamp"><option value="auto">隨機率設定</option><option value="yes">命中</option><option value="no">未命中</option></select></label>
+        <label id="priorLabel" hidden>前兩招累計 HIT<select id="priorHits"></select></label>
+        <label id="stackLabel"><span id="stackName"></span><select id="stacks"></select></label>
+        <label id="variableLabel">浮動段數<select id="variable"><option value="mean">平均傷害</option><option value="min">最低段數</option><option value="max">最高段數</option></select></label>
+        <label id="statusLabel" hidden><span id="statusName"></span><select id="targetStatus"><option value="auto">自動判定</option><option value="yes">有</option><option value="no">無</option></select></label>
+      </div>
+      <p class="note" id="scenarioNote"></p>
+      <details id="review" hidden><summary></summary><ul></ul></details>
+      <details id="source"><summary>查看技能原文與試算依據</summary><div></div></details>
+    </section>
+    <p class="panel" id="noAttack" hidden>這次施放的技能沒有直接攻擊段。回復、輔助與後續反射不計入單次傷害。</p>
+    <div class="layout">
+      <div class="controls">
+        <div class="quick-settings">
+        <div id="boosts" class="panel" role="group" aria-label="增傷區設定">
+          <label><span>被傷區上滿</span><input id="maxReceived" type="checkbox" role="switch" autocomplete="off"><output id="receivedPct" aria-hidden="true"></output></label>
+          <label><span>屬弱區上滿</span><input id="maxWeakness" type="checkbox" role="switch" autocomplete="off"><output id="weaknessPct" aria-hidden="true"></output></label>
+          <label><span>予傷區上滿</span><input id="maxDealt" type="checkbox" role="switch" autocomplete="off"><output id="dealtPct" aria-hidden="true"></output></label>
+        </div>
+        <section id="leaders" class="panel" aria-label="隊長設定" hidden>
+          <div class="leader-row">
+            <b>隊長</b>
+            <div class="switch" role="group" aria-label="帶隊方式">
+              <button id="ownLeader" aria-pressed="true">自己帶隊</button>
+              <button id="elementLeader" aria-pressed="false">屬性隊長</button>
+            </div>
+          </div>
+          <div id="leaderDetail" class="leader-row" hidden>
+            <img id="leaderIcon" width="44" height="44" alt="">
+            <div><b id="leaderName" aria-live="polite"></b>
+              <select id="leaderChoice" aria-label="指定隊長或自動選擇最高傷害" hidden></select>
+            </div>
+          </div>
+        </section>
+        </div>
+        <form id="form" aria-label="出手條件" autocomplete="off"></form>
+      </div>
+      <section class="results" aria-label="計算結果">
+        <div class="summary" aria-live="polite">
+          <div class="topline"><span id="resultTitle">本次技能總傷害</span><span id="hitCount"></span></div>
+          <div id="total"></div>
+          <div id="exact"></div>
+          <div id="compare"></div>
+        </div>
+        <section class="panel breakdown">
+          <div id="ranges" hidden><h2>各種結果與機率</h2><div></div></div>
+          <h2>逐擊傷害</h2>
+          <div class="scroll"><table>
+            <thead><tr><th>段數</th><th>來源</th><th>效果</th><th>傷害</th></tr></thead>
+            <tbody id="hits"></tbody>
+          </table></div>
+          <p id="remaining"></p>
+        </section>
+        <section class="panel breakdown"><h2>算式拆解</h2><dl id="steps"></dl></section>
+      </section>
+    </div>
+    <footer>僅計算本次出手。計算過程保留精度，總傷害顯示時四捨五入至整數。</footer>
+  </main>
+</body>
+</html>

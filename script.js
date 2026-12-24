@@ -724,6 +724,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     <span class="tag">${item.sp_sort}</span>
                 </div>
                 <a href="${wikiLink}" target="_blank" class="wiki-link-btn">前往 Wiki 頁面</a>
+                ${damageLink(item)}
             </div>
         `;
 
