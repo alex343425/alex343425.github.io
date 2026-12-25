@@ -14,6 +14,20 @@ function exported(name,globalName) {
 }
 const data=exported('simulation_data.js','simulationData');
 
+test('排名涵蓋一般限定所有角色的最高階段及三套配置',()=>{
+  const rows=exported('ranking_data.js','damageRanking');
+  const {leaderIds}=require('./battle-settings.js');
+  assert.deepEqual(rows.map(row=>row.id),Object.keys(catalog));
+  for (const {id,level,name,element,weapon,icon,damage} of rows) {
+    const role=catalog[id];
+    assert.deepEqual([level,name,element,weapon,icon],
+      [role.levels[100]?'100':'90',role.name,role.element,role.weapon,role.icon]);
+    assert.ok(leaderIds(catalog,role,level).length>0);
+    assert.equal(damage.length,3);
+    assert.ok(damage.every(value=>Number.isFinite(value)&&value>=0));
+  }
+});
+
 test('模擬分頁的角色、CT、各階段技能和 ULT 與命令列資料一致',()=>{
   assert.deepEqual(exported('character_data.js','damageCatalog'),catalog);
   assert.deepEqual(Object.keys(data.skills),Object.keys(catalog));

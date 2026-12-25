@@ -105,7 +105,7 @@
   const leaderName=id=>catalog[id].element+' · '+catalog[id].name;
   const compatible=(leader,s)=>leader.element==='全'||s.a===7||leader.element===elements[s.a];
   const spirits=new Map(data.spirits.map(s=>[String(s.id),s]));
-  const recommended={火:'81761',水:'81791',樹:'81781',光:'81741',闇:'81641',全:'81031'};
+  const {recommended}=BattleSettings;
   const spiritModes=[...document.querySelectorAll('input[name="spiritMode"]')];
   let customId=params.get('spirit');
   let spiritMode=params.get('spiritMode') || (customId&&customId!=='81031'?'custom':'default');
@@ -194,8 +194,7 @@
     document.title=role.name+'｜20 回合傷害模擬｜童話前線';
     $('preset').value=id;
     DamagePicker.show(role,level);
-    const stage=role.levels[$('level').value];
-    leaderIds=Object.keys(stage.leaders??{});
+    leaderIds=BattleSettings.leaderIds(catalog,role,$('level').value);
     $('sequence').textContent=role.element+'屬性　'+role.weapon+'　'+role.weaponName;
     const ult=data.skills[id].find(s=>s.skill_state==='ULT');
     $('ultLabel').hidden=$('ultNote').hidden=!ult;

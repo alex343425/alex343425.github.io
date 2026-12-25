@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>20 回合傷害排名｜童話前線</title>
+  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="ranking.css">
+  <script defer src="battle-settings.js"></script>
+  <script defer src="ranking_data.js"></script>
+  <script defer src="ranking.js"></script>
+</head>
+<body>
+  <header><div class="wrap">
+    <a href="../index.html">‹　技能搜尋</a>
+    <h1>傷害計算器</h1>
+    <nav class="calc-tabs" aria-label="傷害計算模式">
+      <a href="index.html">單技能試算</a>
+      <a href="simulation.html">20 回合模擬</a>
+      <a href="ranking.html" aria-current="page">傷害排名</a>
+    </nav>
+  </div></header>
+  <main class="wrap">
+    <h2>一般限定傷害排名</h2>
+    <p class="conditions">每套配置模擬 100 場，每場 20 回合。優先限突，轉生 0、親愛度 4、5 二刀流，戰鬥設定採預設值。</p>
+    <div class="configs" role="group" aria-label="排名配置" id="configs"></div>
+    <section class="panel" aria-label="排名結果">
+      <div class="filters">
+        <label>屬性<select id="element"><option value="">全部</option></select></label>
+        <label>武器<select id="weapon"><option value="">全部</option></select></label>
+        <button id="clear">清除篩選</button>
+        <span id="count" role="status"></span>
+      </div>
+      <div class="columns heading"><span>排名</span><span>出手角色</span><span class="traits">屬性　武器</span><span>平均總傷害</span></div>
+      <ol id="rows"></ol>
+      <p hidden id="empty">沒有符合條件的角色</p>
+    </section>
+    <footer>點擊角色查看相同配置的 20 回合模擬結果。名次依篩選結果重新計算，傷害只在顯示時四捨五入。</footer>
+  </main>
+</body>
+</html>

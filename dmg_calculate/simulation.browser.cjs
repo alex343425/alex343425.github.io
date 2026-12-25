@@ -138,7 +138,7 @@ async function main() {
     await compare('24051',{...settings,spirit:81781},['23581']);
     assert.ok(await el('recommendedSpirit').isChecked());
     await el('preset').selectOption('13451');
-    await compare('13451',{...settings,spirit:81741});
+    await compare('13451',{...settings,spirit:81741},['23751']);
     for (const id of ['24041','24091','24001']) {
       await el('preset').selectOption(id);
       await compare(id,{...settings,spirit:'recommended'},Object.keys(catalog[id].levels[90].leaders));
@@ -181,6 +181,41 @@ async function main() {
     await el('rebirth').selectOption('11');
     await el('maxReceived').check();
     await compare('24051',{weak:true,runs:42,affection:0,rebirth:11,maxReceived:true,spirit:81781});
+    const ranking=pathToFileURL(path.join(__dirname,'ranking.html')).href;
+    for (const url of [base+'ranking.html',ranking]) {
+      await page.goto(url);
+      const rows=page.locator('#rows a');
+      assert.equal(await rows.count(),Object.keys(catalog).length);
+      for (let i=0;i<3;i++) {
+        await page.locator('#configs button').nth(i).click();
+        const values=(await page.locator('#rows .damage').allTextContents()).map(s=>Number(s.replaceAll(',','')));
+        assert.deepEqual(values,values.slice().sort((a,b)=>b-a));
+        if (i===0) for (const width of [375,1200]) {
+          await page.setViewportSize({width,height:900});
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+          if (process.env.SIM_SCREENSHOTS) await page.screenshot({path:path.join(process.env.SIM_SCREENSHOTS,'ranking-'+width+'.png')});
+        }
+        const top=await rows.first().locator('.damage').textContent();
+        await rows.first().click();
+        await ready();
+        assert.equal(await el('exact').textContent(),top);
+        assert.equal(await el('runs').inputValue(),'100');
+        assert.equal(await el('elementLeader').getAttribute('aria-pressed'),String(i===2));
+        assert.ok(await el(i?'recommendedSpirit':'defaultSpirit').isChecked());
+        for (const key of boostIds) assert.equal(await el(key).isChecked(),i>0);
+        await page.goBack();
+        await el('rows').waitFor();
+      }
+      await el('element').selectOption('火');
+      await el('weapon').selectOption('槍');
+      const matches=Object.values(catalog).filter(r=>r.element==='火'&&r.weapon==='槍');
+      assert.equal(await rows.count(),matches.length);
+      await page.reload();
+      assert.equal(await rows.count(),matches.length);
+      await el('clear').click();
+      assert.equal(await rows.count(),Object.keys(catalog).length);
+    }
+    assert.deepEqual(errors,[]);
     console.log('Browser checks passed.');
   } finally {
     await browser.close();
