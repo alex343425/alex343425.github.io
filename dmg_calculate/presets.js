@@ -31,6 +31,20 @@ const Presets = (() => {
     return new Map([...totals].sort(([a],[b])=>a-b));
   }
 
+  // Each roll can only raise the multiplier. A lower factor applies only when all higher rolls miss.
+  function criticalOutcomes(base, rolls) {
+    const weights = new Map();
+    let remaining = 1;
+    for (const {factor,rate} of [...rolls].sort((a,b)=>b.factor-a.factor)) {
+      if (factor <= base || !remaining) break;
+      const chance = Math.min(1,rate/100);
+      weights.set(factor,(weights.get(factor) ?? 0)+remaining*chance);
+      remaining *= 1-chance;
+    }
+    if (remaining) weights.set(base,remaining);
+    return [...weights].reverse().map(([factor,probability])=>({factor,probability}));
+  }
+
   function resolve(stage, {procs = 'on', stamp = 'auto', stacks, dual = true, status = 'auto', priorHits} = {}) {
     const scenario = stage[procs];
     if (!scenario) return null;
@@ -58,7 +72,18 @@ const Presets = (() => {
     result.defenseCap += n * per.defenseCap;
     if (per.next) result.next = Math.max(result.next,n*per.next);
     if (per.critStep) result.crit = Math.max(result.crit, Math.min(4, 1.5 + n * 0.5));
-    if (n > 0) result.crit = Math.max(result.crit, per.critFactor);
+    const rolls = [...config.critRolls];
+    if (n > 0 && procs === 'on') {
+      for (const roll of per.critRolls ?? []) {
+        rolls.push({...roll,rate:Math.min(100,roll.rate+(n-1)*roll.step)});
+      }
+    }
+    if (rolls.length) {
+      result.critOutcomes = criticalOutcomes(result.crit,rolls);
+      // All hits share this linear factor, including marks, critical thresholds and follow-ups.
+      const base = result.crit;
+      result.crit = result.critOutcomes.reduce((sum,o)=>sum+o.probability*(o.factor-base),base);
+    }
     if (per.hitStep) result.extra = Math.max(result.extra, Math.min(5,n));
     if (per.weaponHits && n > 0) {
       const h = per.weaponHits;

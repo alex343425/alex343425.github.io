@@ -17,6 +17,8 @@ TYPES = {'橘':'攻撃', '藍':'特殊', '紫':'攻撃魔法', '粉':'補助'}
 ALIASES = {'劍':'剣','短劍':'短剣'}
 TRIGGER = re.compile(r'確率|稀に|ランダム')
 CRIT_FACTOR = re.compile(r'クリティカル(?:時の)?ダメージが?([\d.]+)倍')
+CRIT_ROLL = re.compile(r'確率([\d.]+)%で' + CRIT_FACTOR.pattern +
+                       r'(?:になる)?(?:\(バフ個数に応じて確率([\d.]+)%アップ\))?')
 MARK = re.compile(r'(短剣|剣|斧|本|弓|特殊|杖|槍|ランダムな武器種)の刻印(?:を付与)?\((\d+)倍/(\d+)回\)')
 LIMIT = re.compile(r'([火水樹光闇]|弱点)属性臨界を付与\((\d+)回HIT')
 POWER = re.compile(r'(?:全)?((?:攻撃魔法|攻撃魔力|魔法攻撃|補助魔法|特殊|攻撃|補助|・|&)+)?スキル(?:のベース)?威力\+?(\d+)%(?:[/で]自身は\+?(\d+)%)?')
@@ -105,8 +107,15 @@ def permanent(text, stat, category):
     return value, power
 
 
+def crit_rolls(text):
+    return [dict(rate=float(rate), factor=float(factor), step=float(step or 0))
+            for rate,factor,step in CRIT_ROLL.findall(text)]
+
+
 def best_crit(text):
-    return max([1.5 if '必ずクリティカル' in text else 1] +
+    text = CRIT_ROLL.sub('',text)
+    # The character preset assumes a guaranteed ordinary critical, including specialist leaders.
+    return max([1.5] +
                [float(v) for v in CRIT_FACTOR.findall(text)] +
                [v for k,v in RULES['暴擊'].items() if k in text])
 
@@ -329,7 +338,8 @@ def compile_case(leader, equipment, stats, pair, third, level, success, warnings
     stack,cap,name,modifier = stacks(equipment,events,success,warnings)
     modifier = scope(modifier,element,weapon)
     per = fixed_effects(modifier,stat,category,element)
-    per['critFactor'] = first(CRIT_FACTOR,modifier,1) if success else 1
+    if rolls := crit_rolls(modifier):
+        per['critRolls'] = rolls
     # The revival weapons gain power for each missing charge.
     if 'の数が少ないほど' in equipment:
         missing = equipment.split('の数が少ないほど',1)[1].split('(',1)[0]
@@ -409,7 +419,8 @@ def compile_case(leader, equipment, stats, pair, third, level, success, warnings
         passive=[ls['stat'],80,75,wp['stat'],120,15*food,110],
         bonuses=[ls['bonus'],wp['bonus'],power_bonus(combined)],
         type=part['type'],power=part['power'],count=part['count'],extra=continuous(active),
-        crit=best_crit(active),next=max([1]+valid),chain=[1.3,1.6,1.8,2][chain_tier],
+        crit=best_crit(active),critRolls=crit_rolls(active),
+        next=max([1]+valid),chain=[1.3,1.6,1.8,2][chain_tier],
         defense=0 if '防御力を0にする' in combined else 170000,
         defenseCap=defense_cap, accessoryIgnore=40, weaponIgnore=wp['ignore']+ls['ignore'],
         defenseDown=effect['defenseDown']+ls['down']+wp['down'],

@@ -254,6 +254,7 @@ function evaluate(candidate) {
     characterFactor:1, skillFactor:1, chanceFactor:1, followFactor:1, ...config
   };
   for (const key of edited) args[key] = key === 'type' ? $(key).value : Number($(key).value);
+  if (edited.has('crit')) delete args.critOutcomes;
   for (const [prefix,key,count] of [['s','stats',6],['p','passive',7],['b','bonuses',3]]) {
     args[key] = Array.from({length:count},(_,i)=>{
       const field = prefix+i;
@@ -283,6 +284,7 @@ function selectLeader() {
 
 function render() {
   $('ranges').hidden = true;
+  $('critExpectation').hidden = true;
   const invalid = [...form.elements].find(el => edited.has(el.id) && !el.validity.valid);
   if (invalid) {
     for (const output of $('boosts').querySelectorAll('output')) output.textContent = '—';
@@ -299,6 +301,19 @@ function render() {
     for (const input of form.elements) {
       if (!edited.has(input.id)) input.value = args[input.id] ?? 0;
     }
+  }
+  // A fixed override can change the winning leader. Keep a way back to automatic comparison.
+  const autoCrit = $('crit').querySelector('option[value="auto"]');
+  if (args.critOutcomes || edited.has('crit') && candidates.some(c=>c.config.critOutcomes)) {
+    const option = autoCrit ?? new Option('','auto');
+    option.textContent = args.critOutcomes ? '期望 ×'+fmt(args.crit) : '恢復自動計算';
+    if (!autoCrit) $('crit').add(option,0);
+  } else autoCrit?.remove();
+  if (!edited.has('crit')) $('crit').value = args.critOutcomes ? 'auto' : args.crit;
+  if (args.critOutcomes) {
+    const terms = args.critOutcomes.map(o=>pct(o.probability)+' × '+fmt(o.factor));
+    $('critExpectation').textContent = '暴擊期望　'+terms.join(' ＋ ')+' ＝ '+fmt(args.crit)+' 倍';
+    $('critExpectation').hidden = false;
   }
   const defaultExtra = candidate.config.nativeExtra ?? 0;
   for (const button of $('souls').children) {
@@ -358,7 +373,7 @@ function showHits(r,args) {
     ['被傷、屬弱、予傷', [r.receivedPct,r.weaknessPct,r.dealtPct].map(n=>fmt(n)+'%').join('、')],
     ['增傷倍率', fmt(r.increase) + ' 倍'],
     ['角色 × 技能屬性', [args.characterFactor,args.skillFactor].join(' × ')],
-    ['暴擊 × 次回 × 連鎖', [args.crit,args.next,args.chain].join(' × ')],
+    [(args.critOutcomes?'暴擊期望':'暴擊')+' × 次回 × 連鎖', [args.crit,args.next,args.chain].map(fmt).join(' × ')],
     ['主段一般傷害', fmt(r.hits[0].normal)]
   ];
   if (args.weaponCount) steps.push(['專武追加', fmt(r.perHit)+'% × '+args.weaponPercent+'% × '+args.weaponCount+' 擊']);
@@ -367,7 +382,8 @@ function showHits(r,args) {
 }
 
 form.addEventListener('input',event=>{
-  edited.add(event.target.id);
+  if (event.target.id==='crit' && event.target.value==='auto') edited.delete('crit');
+  else edited.add(event.target.id);
   render();
 });
 for (const button of [$('ownLeader'),$('elementLeader')]) {

@@ -77,6 +77,7 @@ summary::marker{color:var(--green)}
 #total{font-size:clamp(34px,4vw,52px);font-weight:700;color:#ffdf9e;line-height:1.35;overflow-wrap:anywhere}
 #total small{font-size:.5em}
 #exact{font-size:17px;overflow-wrap:anywhere}
+#critExpectation{margin-top:8px;color:#ddf3e7;font-size:14px}
 #compare{border-top:1px solid #ffffff38;margin-top:16px;padding-top:12px;display:flex;gap:8px 24px;flex-wrap:wrap;font-size:14px}
 .scroll{overflow:auto;max-height:410px}
 table{width:100%;border-collapse:collapse;margin-top:9px;text-align:left;white-space:nowrap}

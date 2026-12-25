@@ -60,7 +60,9 @@ test('火屬性替換原有隊長效果，機率成功與否影響較高傷害�
   const s = stage(23091);
   const fire = procs=>['23561','24011'].map(k=>Presets.resolve(Presets.withLeader(s,k),{procs}));
   const [a,b] = fire('on');
-  assert.deepEqual([a.passive[0],a.crit,a.next,a.defenseDown,a.weakness,a.attackCap],[1015,6,12,0,0,700]);
+  assert.deepEqual([a.passive[0],a.crit,a.next,a.defenseDown,a.weakness,a.attackCap],[1015,3.75,12,0,0,700]);
+  assert.deepEqual(a.critOutcomes,[{factor:3,probability:0.75},{factor:6,probability:0.25}]);
+  assert.equal(run(a).total,run({...a,crit:3}).total*0.75+run({...a,crit:6}).total*0.25);
   assert.deepEqual([b.passive[0],b.crit,b.next,b.defenseCap],[1030,3,12,70]);
   assert.ok(run(a).total>run(b).total);
   const [c,d] = fire('off');
@@ -76,7 +78,8 @@ test('レグルス可用六名隊長，依機率與增傷區重新比較', () =>
     const {total} = run({...config,maxReceived:max,maxWeakness:max,maxDealt:max});
     return {id,total};
   }).sort((a,b)=>b.total-a.total)[0].id;
-  assert.equal(best('on'),'23561');
+  assert.equal(best('on'),'23751');
+  assert.equal(best('on',true),'23561');
   assert.equal(best('off'),'23751');
   assert.equal(best('off',true),'23611');
 });
@@ -320,16 +323,34 @@ test('每回合一次、全體五人、獨立專武條件及雙方上限', () =>
   assert.throws(()=>setup(24011,{stacks:6}),RangeError);
 });
 
-test('機率暴擊取高，專武層數影響發動資格、階級或追加段數', () => {
-  assert.equal(setup(21311).crit,5);
+test('額外暴擊依發動率取期望值，專武依層數增加機率', () => {
+  assert.equal(setup(21311).crit,3.4);
   assert.equal(setup(21311,{procs:'off'}).crit,2.5);
-  assert.equal(setup(23641).crit,5.5);
+  assert.equal(setup(23641).crit,3.5);
   assert.equal(setup(22131,{stacks:0}).crit,3);
-  assert.equal(setup(22131,{stacks:1}).crit,8);
+  assert.equal(setup(22131,{stacks:1}).crit,3.75);
+  assert.equal(setup(22131,{stacks:5}).crit,6.75);
+  assert.equal(setup(22041,{stacks:5}).crit,7);
+  assert.equal(setup(23561).crit,2.625);
+  assert.equal(setup(23751,{stacks:0}).crit,1.5);
+  for (const stacks of [1,2,3,4,5]) {
+    const p = setup(23751,{stacks});
+    assert.equal(p.critOutcomes[1].probability,(5+5*stacks)/100);
+  }
   assert.equal(setup(22131,{stacks:5,procs:'off'}).crit,2.5);
   assert.equal(setup(23571).crit,2);
   assert.equal(setup(23571,{stacks:5}).crit,4);
   assert.equal(setup(23951,{stacks:5}).extra,5);
+});
+
+test('バラーム配ルクバト，兩種額外暴擊同時發動只計較高者', () => {
+  const s = Presets.withLeader(stage(20041),'23561');
+  const p = Presets.resolve(s,{stacks:1});
+  assert.equal(p.crit,4.05);
+  const separate = [[3,0.6],[5,0.15],[6,0.25]].reduce((sum,[crit,prob])=>sum+run({...p,crit}).total*prob,0);
+  assert.ok(Math.abs(run(p).total-separate)<0.001);
+  assert.equal(Presets.resolve(s,{stacks:5}).crit,5.25);
+  assert.equal(Presets.resolve(s,{stacks:0}).crit,3.75);
 });
 
 test('專武追加含主段加成，層數分別調整威力與次數', () => {

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>單技能傷害計算器｜童話前線</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script defer src="damage.js?v=2"></script>
-  <script defer src="presets.js?v=4"></script>
-  <script defer src="app.js?v=4"></script>
+  <script defer src="presets.js?v=5"></script>
+  <script defer src="app.js?v=5"></script>
 </head>
 <body>
   <header><div class="wrap">
@@ -40,7 +40,7 @@
     <section id="scenario" class="panel" hidden>
       <div class="options">
         <label>角色階段<select id="level"></select></label>
-        <label>機率效果（含暴擊）<select id="procs"><option value="on">視為成功</option><option value="off">視為未發動</option></select></label>
+        <label>機率效果<select id="procs"><option value="on">視為成功</option><option value="off">視為未發動</option></select></label>
         <label>第二招刻印<select id="stamp"><option value="auto">隨機率設定</option><option value="yes">命中</option><option value="no">未命中</option></select></label>
         <label id="priorLabel" hidden>前兩招累計 HIT<select id="priorHits"></select></label>
         <label id="stackLabel"><span id="stackName"></span><select id="stacks"></select></label>
@@ -83,6 +83,7 @@
           <div class="topline"><span id="resultTitle">本次技能總傷害</span><span id="hitCount"></span></div>
           <div id="total"></div>
           <div id="exact"></div>
+          <div id="critExpectation" hidden></div>
           <div id="compare"></div>
         </div>
         <section class="panel breakdown">
