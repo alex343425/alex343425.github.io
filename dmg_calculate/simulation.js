@@ -11,6 +11,7 @@
   const flags=['weak','enemyHits','ult','maxReceived','maxWeakness','maxDealt'];
   const elements={1:'火',2:'水',3:'樹',4:'光',5:'闇',7:'全'};
   const number=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+  const share=(count,total)=>total?number(100*count/total)+'%':'—';
   const integer=n=>Math.round(n).toLocaleString('zh-TW');
   const units=[[1e12,'兆'],[1e8,'億'],[1e4,'萬'],[1,'']];
   const unit=n=>units.find(([factor])=>n>=factor)??units.at(-1);
@@ -75,12 +76,18 @@
     $('runCount').textContent=integer(result.runs)+' 場';
     $('total').replaceChildren(number(m.damage/factor),node('small',label));
     $('exact').textContent=integer(m.damage);
-    $('casts').textContent=number(m.casts);
+    $('casts').replaceChildren(number(m.casts),node('small','('+share(m.casts,m.casts+m.counts.ally)+')'));
     $('hits').textContent=number(m.hits);
     $('ults').textContent=number(m.ultCasts);
     $('spirits').textContent=number(m.spiritCasts);
     $('rounds').hidden=$('distribution').hidden=false;
     rounds(m);
+    const {base,change,super:superChange,repeat}=m.counts;
+    const intrinsic=base+change+superChange+repeat;
+    const forms=[['平均昇華',base],['平均變化',change],['平均超變化',superChange+repeat]];
+    $('skillCounts').replaceChildren(...forms.flatMap(([name,count])=>[
+      node('dt',name),node('dd',number(count)+' 次（'+share(count,intrinsic)+'）')
+    ]));
     const stats=[
       ['最低傷害',integer(lowest.damage)+'（種子 '+lowest.seed+'）'],
       ['第 10 百分位',integer(d.p10)],['中位數',integer(d.median)],['第 90 百分位',integer(d.p90)],
@@ -97,11 +104,24 @@
   let role,leaderIds=[],dual=params.get('dual')!=='0',mode=params.get('leader')||'',timer;
   const leaderName=id=>catalog[id].element+' · '+catalog[id].name;
   const compatible=(leader,s)=>leader.element==='全'||s.a===7||leader.element===elements[s.a];
-  const spirit=()=>data.spirits.find(s=>String(s.id)===$('spirit').value);
+  const spirits=new Map(data.spirits.map(s=>[String(s.id),s]));
+  const recommended={火:'81761',水:'81791',樹:'81781',光:'81741',闇:'81641',全:'81031'};
+  const spiritModes=[...document.querySelectorAll('input[name="spiritMode"]')];
+  let customId=params.get('spirit');
+  let spiritMode=params.get('spiritMode') || (customId&&customId!=='81031'?'custom':'default');
+  if (!spiritModes.some(input=>input.value===spiritMode)) spiritMode='default';
+  const leaderFor=id=>id?catalog[id]:role;
+  function spiritFor(leader) {
+    if (spiritMode==='recommended') return recommended[leader.element];
+    return spiritMode==='custom'?customId:'81031';
+  }
+  function eligible() {
+    return leaderIds.filter(id=>compatible(catalog[id],spirits.get(spiritFor(catalog[id]))));
+  }
   function candidates() {
     if (!mode||!leaderIds.length) return [null];
     if (mode!=='auto') return [mode];
-    return leaderIds.filter(id=>compatible(catalog[id],spirit()));
+    return eligible();
   }
   function showLeader(ids,results=[]) {
     if (!mode || !leaderIds.length) return;
@@ -114,14 +134,14 @@
       }
       return [id,text];
     });
-    DamagePicker.options($('leaderChoice'),[['auto','自動選最高平均（'+leaderIds.filter(id=>compatible(catalog[id],spirit())).length+' 名）'],...options]);
+    DamagePicker.options($('leaderChoice'),[['auto','自動選最高平均（'+eligible().length+' 名）'],...options]);
     $('leaderChoice').value=mode;
     const id=results[0]?.id??(ids.length===1?ids[0]:null);
     $('leaderIcon').hidden=!id;
     if (id) $('leaderIcon').src='../img/'+catalog[id].icon;
     $('leaderName').textContent=id?leaderName(id):'自動比較 '+ids.length+' 名隊長';
   }
-  function team(selected=$('spirit').value) {
+  function team() {
     if (mode&&!leaderIds.includes(mode)) mode='auto';
     const using=mode&&leaderIds.length;
     $('leaders').hidden=!leaderIds.length;
@@ -130,16 +150,32 @@
     $('leaderDetail').hidden=!using;
     $('leaderChoice').hidden=leaderIds.length<2;
     const leaders=using?(mode==='auto'?leaderIds:[mode]).map(id=>catalog[id]):[role];
+    const multi=leaders.some(l=>l.element!==leaders[0].element);
     const list=data.spirits.filter(s=>leaders.some(l=>compatible(l,s))).reverse();
-    DamagePicker.options($('spirit'),list.map(s=>[s.id,elements[s.a]+' · '+s.n+'　'+s.id]));
-    const allowed=list.some(s=>String(s.id)===selected);
-    $('spirit').value=allowed?selected:'81031';
-    const s=spirit();
+    if (customId && !list.some(s=>String(s.id)===customId)) {
+      customId=null;
+      if (spiritMode==='custom') spiritMode='recommended';
+    }
+    customId??=recommended[multi?'全':leaders[0].element];
+    DamagePicker.options($('spirit'),[['','選擇精靈'],...list.map(s=>[s.id,elements[s.a]+' · '+s.n])]);
+    $('spirit').options[0].disabled=true;
+    $('spirit').value=spiritMode==='custom'?customId:'';
+    for (const input of spiritModes) input.checked=input.value===spiritMode;
+    $('spiritNote').textContent=multi && spiritMode==='recommended'?'各隊長搭配同屬性推薦精靈比較。':
+      leaders.length>candidates().length?'只比較能裝備此精靈的隊長。':'可選隊長同屬性或全屬性精靈。';
+    schedule();
+  }
+  function showSpirit(leader) {
+    const suggested=leader&&spirits.get(recommended[leader.element]);
+    $('recommendedName').textContent=suggested?'推薦 '+(leader.element==='全'?'全屬性':leader.element)+' '+suggested.n:'推薦 依隊長屬性';
+    const pending=!leader && spiritMode==='recommended';
+    $('spiritIcon').style.visibility=pending?'hidden':'';
+    $('spiritInfo').hidden=pending;
+    if (pending) return;
+    const s=spirits.get(spiritFor(leader));
     $('spiritIcon').src='../img/'+s.icon;
-    const notes=[];
-    if (selected&&!allowed) notes.push('原精靈屬性不符，已換回ロゼッタ。');
-    notes.push(leaders.length>candidates().length?'只比較能裝備此精靈的隊長。':'可選隊長同屬性或全屬性精靈。');
-    $('spiritNote').textContent=notes.join('');
+    $('spiritIcon').alt=s.n;
+    $('spiritIcon').title=s.id+' '+s.n;
     const info=$('spiritInfo').querySelector('div');
     info.replaceChildren();
     [s.leaderskill,s.activeskill1,s.activeskill2,s.activeskill3].forEach((skill,i)=>{
@@ -148,9 +184,12 @@
       p.append(node('b',(i?'主動 '+i:'編隊')+' · '+skill.n),skill.d);
       info.append(p);
     });
-    schedule();
   }
-  function select(id,level,selected) {
+  function select(id,level) {
+    if (role && role.element!==catalog[id].element) {
+      if (spiritMode==='custom') spiritMode='recommended';
+      customId=null;
+    }
     role=catalog[id];
     document.title=role.name+'｜20 回合傷害模擬｜童話前線';
     $('preset').value=id;
@@ -161,7 +200,7 @@
     const ult=data.skills[id].find(s=>s.skill_state==='ULT');
     $('ultLabel').hidden=$('ultNote').hidden=!ult;
     $('ultNote').textContent=ult?'ULT · '+ult.skill_name:'';
-    team(selected);
+    team();
   }
   function notice(message) {
     $('notice').textContent=message;
@@ -189,6 +228,8 @@
     for (const button of $('souls').children) pressed(button,Boolean(+button.dataset.dual)===dual);
     const ids=candidates();
     showLeader(ids);
+    const firstLeader=leaderFor(ids[0]);
+    showSpirit(ids.every(id=>leaderFor(id).element===firstLeader.element)?firstLeader:null);
     const id=$('preset').value,level=$('level').value;
     $('singleLink').href=DamagePicker.link('index.html',id,level,mode,dual);
     if (!$('settings').checkValidity() || !Number.isSafeInteger($('runs').valueAsNumber) ||
@@ -197,11 +238,16 @@
       return;
     }
     const url=DamagePicker.link('simulation.html',id,level,mode,dual);
-    for (const key of ['spirit','runs','seed','dispel','defense','rebirth','affection']) url.searchParams.set(key,$(key).value);
+    url.searchParams.set('spiritMode',spiritMode);
+    if (spiritMode==='custom') url.searchParams.set('spirit',customId);
+    for (const key of ['runs','seed','dispel','defense','rebirth','affection']) url.searchParams.set(key,$(key).value);
     for (const key of flags) url.searchParams.set(key,Number($(key).checked));
     if (location.protocol!=='file:') history.replaceState(null,'',url);
-    const job={role,level,skills:data.skills[id],leaders:ids.map(id=>({id,leader:id?catalog[id]:role})),
-      spirit:$('spirit').value,runs:+$('runs').value,ult:$('ult').checked,
+    const leaders=ids.map(id=>{
+      const leader=leaderFor(id);
+      return {id,leader,spirit:spiritFor(leader)};
+    });
+    const job={role,level,skills:data.skills[id],leaders,runs:+$('runs').value,ult:$('ult').checked,
       settings:{seed:+$('seed').value,enemyHits:$('enemyHits').checked,dual,weak:$('weak').checked,
         rebirth:+$('rebirth').value,affection:+$('affection').value,
         maxReceived:$('maxReceived').checked,maxWeakness:$('maxWeakness').checked,maxDealt:$('maxDealt').checked,
@@ -215,6 +261,7 @@
       if (msg.error) return notice('無法完成模擬。'+msg.error);
       const results=msg.results.sort((a,b)=>b.result.mean.damage-a.result.mean.damage);
       showLeader(ids,results);
+      showSpirit(leaderFor(results[0].id));
       display(results[0].result);
     }),delay);
   }
@@ -223,7 +270,8 @@
     if (mode) mode='auto';
     select(id);
   });
-  $('spirit').onchange=()=>team();
+  for (const input of spiritModes) input.onchange=()=>{spiritMode=input.value;team();};
+  $('spirit').onchange=()=>{customId=$('spirit').value;spiritMode='custom';team();};
   $('level').onchange=()=>select($('preset').value,$('level').value);
   $('ownLeader').onclick=()=>{mode='';team();};
   $('elementLeader').onclick=()=>{mode='auto';team();};
@@ -241,7 +289,9 @@
     $('settings').reset();
     mode='';
     dual=true;
-    team('81031');
+    spiritMode='default';
+    customId=null;
+    team();
   };
   DamagePicker.options($('dispel'),Array.from({length:21},(_,i)=>[i,i===0?'關閉':i===1?'每回合':'每 '+i+' 回合']));
   for (const [key,values,initial] of [['rebirth',data.rules.轉生,'0'],['affection',data.rules.親愛,'4']]) {
@@ -259,5 +309,5 @@
   const id=params.get('id');
   $('catalogStatus').hidden=true;
   $('simulator').hidden=false;
-  select(Object.hasOwn(catalog,id)?id:first,params.get('level'),params.get('spirit'));
+  select(Object.hasOwn(catalog,id)?id:first,params.get('level'));
 })();

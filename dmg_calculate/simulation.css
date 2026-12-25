@@ -9,6 +9,15 @@
 .avatar-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .avatar-row select{display:block;width:100%;margin-top:5px}
 .avatar-row label{font-weight:700}
+.spirit-row{gap:14px}
+.spirit-row img{width:25%;max-width:88px;height:auto;aspect-ratio:1}
+.spirit-row>div{display:grid;gap:6px}
+.spirit-row label,.custom-spirit{display:flex;align-items:center;gap:7px;font-size:14px}
+.spirit-row label{cursor:pointer;font-weight:400;min-height:26px;flex-shrink:0}
+.spirit-row input{flex:none;width:16px;height:16px;margin:0;padding:0;accent-color:var(--green)}
+.spirit-row label:has(:checked){font-weight:700;color:var(--green)}
+.custom-spirit{min-width:0}
+.custom-spirit select{margin:0;min-width:0;flex:1;font-size:13px;padding:5px}
 #spiritNote{margin:8px 0 0}
 #spiritInfo summary{font-size:13px;color:var(--green);margin-top:8px}
 #spiritInfo div{font-size:13px;overflow-wrap:anywhere}
@@ -42,8 +51,9 @@
 #total small{margin-left:8px;letter-spacing:0}
 #exact{font-size:15px;color:#ddf3e7;min-height:1.55em}
 #runCount{font-size:14px}
-#compare{display:grid;grid-template-columns:repeat(4,1fr);color:#d6eae0;gap:8px;margin-top:14px}
+#compare{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;color:#d6eae0;gap:8px;margin-top:14px}
 #compare b{display:block;font-size:21px;color:white;font-weight:600}
+#casts small{color:#ffdf9e;font-size:14px;margin-left:6px;font-weight:500}
 #working{position:absolute;inset:0;display:grid;align-content:center;gap:12px;background:#103e35fa;padding:26px}
 #working div{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #cancel{background:none;border:1px solid #fff9;color:white;padding:5px 14px;font-size:14px}
@@ -71,6 +81,8 @@ progress{accent-color:#ffdf9e;width:100%;height:12px}
 #tableView thead{position:sticky;top:0;background:var(--paper)}
 #tableView tr.highlight{color:var(--green);font-weight:bold;background:#ebf3ec}
 #details{grid-template-columns:max-content minmax(0,1fr)}
+#skillCounts{padding-bottom:10px;border-bottom:1px solid var(--line)}
+#skillCounts dd{font-weight:600}
 footer{margin-top:12px}
 @media(max-width:950px){
 .dashboard{gap:12px;grid-template-columns:318px minmax(0,1fr)}
@@ -78,6 +90,8 @@ footer{margin-top:12px}
 .dashboard .results{grid-row:auto}
 .dashboard .controls{display:grid}
 #compare{font-size:13px}
+#compare b{font-size:18px}
+#casts small{font-size:12px}
 }
 @media(max-width:800px){
 .dashboard{grid-template-columns:minmax(0,1fr);gap:14px}
@@ -92,7 +106,7 @@ footer{margin-top:12px}
 .dashboard .summary{min-height:0;padding:16px}
 .intro{padding-block:14px}
 .character-choice{flex-basis:calc(100% - 90px)}
-#compare{font-size:12px;gap:4px}
+#compare{font-size:12px;gap:8px;grid-template-columns:1.15fr 1fr}
 #compare b{font-size:18px}
 #plot{margin-left:32px;height:160px}
 #axis b,#bars span{font-size:10px}

@@ -7,9 +7,9 @@ const SimulationRunner=(()=>{
     'support-profile.js','battle.js','timeline.js','simulation-stats.js'];
   const local=typeof document!=='undefined';
   function* execute(job) {
-    const {role,level,skills,leaders,settings,runs,spirit,ult}=job;
+    const {role,level,skills,leaders,settings,runs,ult}=job;
     const char={skill:skills}, results=[];
-    for (const [index,{id,leader}] of leaders.entries()) {
+    for (const [index,{id,leader,spirit}] of leaders.entries()) {
       const combat=CombatProfile.compileBattle(role,level,leader,role===leader?null:id,char);
       const profile=TimingProfile.compile(char,role,level,leader,combat);
       SupportProfile.attachSupport(profile,char,role,leader,{spirit,ult});

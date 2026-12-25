@@ -23,15 +23,18 @@ function* batches(profile,runs,options={}) {
     const delta=s.damage-average;
     average+=delta/(i+1);
     m2+=delta*(s.damage-average);
-    for (const key of fields) mean[key]=(mean[key]??0)+s[key]/runs;
+    for (const key of fields) mean[key]=(mean[key]??0)+s[key];
     for (const key of ['byTurn','damageByTurn','spiritTiers']) {
       mean[key]??=s[key].map(()=>0);
       s[key].forEach((v,j)=>{mean[key][j]+=v/runs;});
     }
     mean.counts??={};
-    for (const [k,v] of Object.entries(s.counts)) mean.counts[k]=(mean.counts[k]??0)+v/runs;
+    for (const [k,v] of Object.entries(s.counts)) mean.counts[k]=(mean.counts[k]??0)+v;
     if ((i+1)%20===0 && i+1<runs) yield i+1;
   }
+  // Sum integer event counts before dividing so e.g. 24.375 displays as 24.38.
+  for (const key of fields) mean[key]/=runs;
+  for (const key of Object.keys(mean.counts)) mean.counts[key]/=runs;
   totals.sort((a,b)=>a-b);
   const percentile=q=>{
     const index=(runs-1)*q,lo=Math.floor(index);

@@ -62,11 +62,16 @@
                 </div>
               </div>
             </div>
-            <div class="avatar-row">
-              <img id="spiritIcon" alt="" width="50" height="50">
-              <div>
-                <label for="spirit">精靈</label>
-                <select id="spirit"></select>
+            <div class="avatar-row spirit-row">
+              <img id="spiritIcon" alt="" width="80" height="80">
+              <div role="radiogroup" aria-labelledby="spiritTitle">
+                <h2 id="spiritTitle">精靈</h2>
+                <label><input type="radio" name="spiritMode" value="default" id="defaultSpirit" checked>全屬性 ロゼッタ</label>
+                <label><input type="radio" name="spiritMode" value="recommended" id="recommendedSpirit"><span id="recommendedName"></span></label>
+                <div class="custom-spirit">
+                  <label><input type="radio" name="spiritMode" value="custom" id="customSpirit">自訂</label>
+                  <select id="spirit" aria-label="自訂精靈"></select>
+                </div>
               </div>
             </div>
             <p class="note" id="spiritNote"></p>
@@ -107,7 +112,7 @@
             <div id="total">—</div>
             <div id="exact"></div>
             <div id="compare">
-              <div>平均出手<b id="casts">—</b></div>
+              <div title="本人出手含 ULT，占本人與隊友出手總數的比例">平均出手<b id="casts">—</b></div>
               <div>平均 HIT<b id="hits">—</b></div>
               <div>平均 ULT<b id="ults">—</b></div>
               <div>平均精靈施放<b id="spirits">—</b></div>
@@ -145,6 +150,8 @@
           </section>
           <details class="panel" id="distribution" hidden>
             <summary>傷害分布與觸發統計</summary>
+            <dl id="skillCounts"></dl>
+            <p class="note">各型態占本人固有技能的施放比例，不含 ULT。極 SC 延續計入超變化。</p>
             <dl id="details"></dl>
           </details>
         </section>
