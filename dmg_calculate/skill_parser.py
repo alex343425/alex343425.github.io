@@ -415,7 +415,7 @@ def compile_case(leader, equipment, stats, pair, third, level, success, warnings
     if len(parts)>1 and parts[1]['kind']=='攻撃':
         follow = parts[1]
     # A neutral opponent never triggers the matching-element conditional pursuit.
-    config = dict(stats=[stats[level][stat],stats['weapon'][stat],6000,500,0,300],
+    config = dict(stats=[stats[level][stat],stats['weapon'][stat],6000,500,RULES['轉生']['0'],RULES['親愛']['4']],
         passive=[ls['stat'],80,75,wp['stat'],120,15*food,110],
         bonuses=[ls['bonus'],wp['bonus'],power_bonus(combined)],
         type=part['type'],power=part['power'],count=part['count'],extra=continuous(active),

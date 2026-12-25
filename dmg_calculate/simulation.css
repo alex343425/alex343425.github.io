@@ -1,0 +1,114 @@
+.intro{padding:18px 0 22px}
+#preset{width:min(100%,430px)}
+#souls{margin-left:0}
+.dashboard{display:grid;grid-template-columns:minmax(330px, .94fr) minmax(0,1.9fr);align-items:start;gap:20px}
+.dashboard .panel{padding:18px 20px}
+.dashboard .switch button{padding:6px 13px;font-size:14px}
+.avatar-row{display:flex;align-items:center;gap:12px;min-width:0;padding-top:14px;border-top:1px solid var(--line);margin-top:14px}
+.avatar-row img{border-radius:10px;object-fit:contain}
+.avatar-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.avatar-row select{display:block;width:100%;margin-top:5px}
+.avatar-row label{font-weight:700}
+#spiritNote{margin:8px 0 0}
+#spiritInfo summary{font-size:13px;color:var(--green);margin-top:8px}
+#spiritInfo div{font-size:13px;overflow-wrap:anywhere}
+#spiritInfo p{margin-bottom:0}
+#spiritInfo b{display:block;color:var(--green)}
+#settings{gap:12px}
+#settings #boosts{border-top:1px solid var(--line);padding-bottom:0}
+#settings #boosts label{grid-template-columns:auto;font-size:13px;justify-items:center}
+#boosts+.note{margin:0;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#settings #rebirth,#settings #affection{padding-inline:6px;font-size:14px}
+.toggles{display:grid;gap:11px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.toggles label{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:14px}
+.toggles input{appearance:none;background:#84978f;border:none;width:37px;height:22px;padding:3px;border-radius:15px;cursor:pointer;margin:0}
+.toggles input:before{content:"";display:block;width:16px;height:16px;border-radius:100%;background:white}
+.toggles input:checked{background:var(--green)}
+.toggles input:checked:before{transform:translateX(15px)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}
+.fields label{font-size:13px;color:var(--soft)}
+.fields input,.fields select{display:block;margin-top:4px;width:100%;color:var(--ink);font-size:15px}
+.fields input:invalid{border-color:var(--red)}
+#ultNote{margin:0;overflow-wrap:anywhere}
+#run{background:var(--green);color:white;border:0;font-weight:700;padding:10px}
+#run:hover{background:#0d4f3d}
+#run:disabled{opacity:.55;cursor:progress}
+#notice{margin:0;color:var(--red)}
+.summary{min-height:225px}
+.summary:before,.summary:after{content:"";pointer-events:none;position:absolute;width:270px;height:270px;transform:rotate(45deg);top:-195px;right:-40px;border:1px solid #cde7cc26;box-shadow:0 0 0 20px #fff1,0 0 0 40px #fff1}
+.summary:after{top:-226px;right:-75px}
+.summary>*{position:relative;z-index:1}
+#total{font-size:clamp(42px,4.6vw,56px);letter-spacing:-.025em}
+#total small{margin-left:8px;letter-spacing:0}
+#exact{font-size:15px;color:#ddf3e7;min-height:1.55em}
+#runCount{font-size:14px}
+#compare{display:grid;grid-template-columns:repeat(4,1fr);color:#d6eae0;gap:8px;margin-top:14px}
+#compare b{display:block;font-size:21px;color:white;font-weight:600}
+#working{position:absolute;inset:0;display:grid;align-content:center;gap:12px;background:#103e35fa;padding:26px}
+#working div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#cancel{background:none;border:1px solid #fff9;color:white;padding:5px 14px;font-size:14px}
+progress{accent-color:#ffdf9e;width:100%;height:12px}
+.chart-title{color:var(--ink)}
+.chart-head{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:13px}
+#peak{color:var(--green)}
+#plot{position:relative;height:202px;margin:18px 0 40px 44px}
+#axis,#bars{position:absolute;inset:0}
+#axis span{position:absolute;border-top:1px dashed #d4dfd8;width:100%;line-height:1}
+#axis span:first-child{border-top-style:solid}
+#axis b{position:absolute;right:calc(100% + 8px);top:-7px;color:var(--soft);font-weight:400;font-size:12px}
+#bars{display:flex;gap:0}
+#bars button{position:relative;flex:1;height:100%;border-radius:4px 4px 0 0;padding:0;border:0;background:none}
+#bars i{position:absolute;inset:auto 14% 0;border-radius:4px 4px 0 0;background:#32836b}
+#bars button[aria-pressed=true] i{background:#cf8b30}
+#bars button:hover i{filter:brightness(1.1)}
+#bars span{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);color:var(--soft);font-size:12px}
+#bars [aria-pressed=true] span{color:#885216;font-weight:bold}
+#focusRow{display:flex;gap:5px 16px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#f1f5ee;border-radius:8px;padding:12px 14px;font-size:14px}
+#focusRow strong{color:var(--green);font-size:16px}
+#focusRow span{font-size:13px;color:var(--soft)}
+#tableView th,#tableView td{text-align:right}
+#tableView th:first-child,#tableView td:first-child{text-align:center}
+#tableView thead{position:sticky;top:0;background:var(--paper)}
+#tableView tr.highlight{color:var(--green);font-weight:bold;background:#ebf3ec}
+#details{grid-template-columns:max-content minmax(0,1fr)}
+footer{margin-top:12px}
+@media(max-width:950px){
+.dashboard{gap:12px;grid-template-columns:318px minmax(0,1fr)}
+.dashboard .panel{padding:15px}
+.dashboard .results{grid-row:auto}
+.dashboard .controls{display:grid}
+#compare{font-size:13px}
+}
+@media(max-width:800px){
+.dashboard{grid-template-columns:minmax(0,1fr);gap:14px}
+.dashboard .controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.intro{flex-wrap:wrap}
+.character-choice{flex-basis:calc(100% - 100px)}
+#souls{margin-left:auto}
+#plot{height:180px}
+}
+@media(max-width:640px){
+.dashboard .controls{grid-template-columns:100%}
+.dashboard .summary{min-height:0;padding:16px}
+.intro{padding-block:14px}
+.character-choice{flex-basis:calc(100% - 90px)}
+#compare{font-size:12px;gap:4px}
+#compare b{font-size:18px}
+#plot{margin-left:32px;height:160px}
+#axis b,#bars span{font-size:10px}
+#bars i{left:10%;right:10%;border-radius:2px 2px 0 0}
+#focusRow{gap:4px 8px;padding:10px}
+#focusRow strong{font-size:14px}
+#focusRow span{width:100%}
+#exact{font-size:14px}
+#tableView td,#tableView th{font-size:12px}
+#tableView td:last-child,#tableView th:last-child{display:none}
+#settings{gap:10px}
+.toggles{grid-template-columns:1fr 1fr;gap:10px 14px}
+.toggles label{font-size:13px}
+.toggles label:first-child{grid-column:1/-1}
+#leaders button,#souls button{padding-inline:10px}
+#level{max-width:45%;font-size:14px}
+#find,#matches{width:100%}
+#finder{padding-top:10px}
+}

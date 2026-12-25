@@ -68,16 +68,14 @@ let useLeader = false, manualLeader = 'auto', candidates = [], active;
 const edited = new Set();
 const params = new URLSearchParams(location.search);
 
-function selectOptions(el, pairs) {
-  el.replaceChildren(...pairs.map(([key, label]) => new Option(label,key)));
-}
+const selectOptions=DamagePicker.options;
 
-function showCharacter(id, level) {
+function showCharacter(id, level, leader='auto', dual=true) {
   $('catalogStatus').hidden = true;
   const role = catalog[id];
   const custom = id === 'custom';
-  manualLeader = 'auto';
-  dualMode = true;
+  manualLeader = leader;
+  dualMode = dual;
   $('preset').value = id;
   $('procs').value = 'on';
   $('variable').value = 'mean';
@@ -88,10 +86,7 @@ function showCharacter(id, level) {
   $('sequence').hidden = $('conditions').hidden = $('souls').hidden = custom;
   $('resultTitle').textContent = '本次技能總傷害';
   if (role) {
-    $('portrait').src = '../img/' + role.icon;
-    selectOptions($('level'),Object.keys(role.levels).map(n=>[n, n==='100'?'Lv.100 限突':'Lv.90 昇華']));
-    const preferredLevel = role.levels['100'] ? '100' : '90';
-    $('level').value = Object.hasOwn(role.levels,level) ? level : preferredLevel;
+    DamagePicker.show(role,level);
     $('conditions').textContent = role.group + '　' + role.element + '屬性 · ' + role.weapon + '　專武「' + role.weaponName + '」';
     $('review').open = false;
   }
@@ -151,15 +146,8 @@ function loadSettings(refreshStack, keepEdits = false) {
   document.querySelector('.layout').hidden = $('scenario').querySelector('.options').hidden = empty;
   $('noAttack').hidden = !empty;
   $('souls').hidden = empty || id === 'custom';
-  const url = new URL(location.href);
-  if (role) {
-    url.searchParams.set('id',id);
-    url.searchParams.set('level',level);
-  } else {
-    url.searchParams.delete('id');
-    url.searchParams.delete('level');
-  }
-  if (location.protocol !== 'file:') history.replaceState(null,'',url);
+  if (!ids.includes(manualLeader)) manualLeader='auto';
+  linkModes();
   if (empty) {
     showSource(role,base);
     $('scenarioNote').textContent = '此角色的昇華為回復或輔助技能。';
@@ -167,7 +155,7 @@ function loadSettings(refreshStack, keepEdits = false) {
     return;
   }
   if (!role) {
-    candidates = [{config:{stats:[10000],passive:[],bonuses:[],power:1000,count:1,extra:0,defense:0,attackCap:50}}];
+    candidates = [{config:{stats:[10000,0,0,0,0,600],passive:[],bonuses:[],power:1000,count:1,extra:0,defense:0,attackCap:50}}];
     $('chanceCount').parentElement.firstChild.textContent = '已發動段數';
     render();
     return;
@@ -233,6 +221,12 @@ function showLeader({leaderId,stage,config}) {
     (main.maximum > main.count ? '原生 '+main.count+' 或 '+main.maximum+' 擊，各 50%。' : '') +
     historyNote + (config.limitElement ? '臨界只用於弱點屬性追擊。' : '') +
     '切換上方設定會重新帶入下方數值。';
+}
+
+function linkModes() {
+  const args=[$('preset').value,$('level').value,useLeader?manualLeader:null,dualMode];
+  $('simulationLink').href=DamagePicker.link('simulation.html',...args);
+  if (location.protocol!=='file:') history.replaceState(null,'',DamagePicker.link('index.html',...args));
 }
 
 function setSoul(dual) {
@@ -395,11 +389,11 @@ for (const button of [$('ownLeader'),$('elementLeader')]) {
 }
 $('leaderChoice').onchange = ()=>{
   manualLeader = $('leaderChoice').value;
+  linkModes();
   render();
 };
 $('boosts').addEventListener('change',render);
 form.addEventListener('submit', e => e.preventDefault());
-$('preset').addEventListener('change',()=>showCharacter($('preset').value));
 $('reset').addEventListener('click',()=>{
   useLeader = false;
   for (const toggle of boostSwitches) toggle.checked = false;
@@ -430,26 +424,7 @@ async function init() {
       if (!res.ok) throw new Error(String(res.status));
       catalog = await res.json();
     }
-    const ids = Object.keys(catalog).reverse();
-    const group = document.createElement('optgroup');
-    group.label = '一般限定';
-    for (const id of ids) group.append(new Option(catalog[id].name,id));
-    $('preset').prepend(group);
-    $('catalogCount').textContent = '一般限定　'+ids.length+' 名';
-    $('finder').hidden = false;
-    $('find').oninput = () => {
-      const query = $('find').value.trim().normalize('NFKC').toLowerCase();
-      const matches = ids.filter(id=>{
-        const r = catalog[id];
-        return [id,r.name,r.element+'屬性',r.weapon,r.group,r.weaponName].join(' ').normalize('NFKC').toLowerCase().includes(query);
-      });
-      $('matches').hidden = !query;
-      selectOptions($('matches'),[['',matches.length ? '選取角色（'+matches.length+'）':'找不到角色'],
-        ...matches.map(id=>[id,catalog[id].name])]);
-    };
-    $('matches').onchange = ()=>{
-      if ($('matches').value) showCharacter($('matches').value);
-    };
+    const first=DamagePicker.mount(catalog,showCharacter);
     const requested = params.get('id');
     if (requested && !Object.hasOwn(catalog,requested)) {
       showCharacter('custom');
@@ -458,7 +433,8 @@ async function init() {
       document.querySelector('.layout').hidden = true;
       return;
     }
-    showCharacter(requested || ids[0],params.get('level'));
+    useLeader=!!params.get('leader');
+    showCharacter(requested || first,params.get('level'),params.get('leader')||'auto',params.get('dual')!=='0');
   } catch(error) {
     console.error(error);
     $('catalogStatus').textContent = '角色資料載入失敗，暫時無法試算。請重新整理。';

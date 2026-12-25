@@ -63,6 +63,23 @@ def refresh(chars):
     write(CACHE, result)
 
 
+def icon(key):
+    return next((f'{key}.{ext}' for ext in ('png', 'webp') if (SITE / 'img' / f'{key}.{ext}').exists()), '0.png')
+
+
+def build_simulation_data(chars):
+    """Keep the same offline input as the command-line simulator, without unrelated item fields."""
+    keys = ('skill_name', 'skill_id', 'skill_state', 'skill_type', 'CT', 'description')
+    rows = {k: [{key: row[key] for key in keys} for row in char['skill']
+                if row['skill_state'].startswith(('限突', '昇華')) or row['skill_state'] == 'ULT']
+            for k, char in chars.items()}
+    payload = dict(skills=rows, rules=read(HERE / 'effect_dictionary.json'),
+                   accessories=[a for a in read(SITE / 'data_acc.json') if 21054 <= a['id'] <= 21061],
+                   spirits=[dict(s, icon=icon(s['id'])) for s in read(SITE / 'game_data_spirit.json')])
+    raw = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+    (HERE / 'simulation_data.js').write_text('window.simulationData=' + raw + ';\n', encoding='utf-8')
+
+
 def build(chars):
     from skill_parser import clean, compile_character
     stats = read(CACHE)
@@ -76,7 +93,7 @@ def build(chars):
         if k not in stats:
             raise ValueError(f'{k} missing from character_stats.json. Run with --refresh.')
         entry = compile_character(char, stats[k], leaders)
-        entry['icon'] = next((f'{k}.{ext}' for ext in ('png','webp') if (SITE/'img'/f'{k}.{ext}').exists()),'0.png')
+        entry['icon'] = icon(k)
         data[k] = entry
         for code, detail in entry['warnings'].items():
             issues.setdefault(code, {})[k] = [entry['name'], detail]
@@ -84,6 +101,7 @@ def build(chars):
     raw = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
     (HERE / 'character_data.json').write_text(raw + '\n', encoding='utf-8')
     (HERE / 'character_data.js').write_text('window.damageCatalog=' + raw + ';\n', encoding='utf-8')
+    build_simulation_data(chars)
     write(HERE / 'unmatched.json', dict(sorted(issues.items())))
     print(len(data), 'characters,', sum(bool(c['warnings']) for c in data.values()), 'with pending effects')
     for code, rows in sorted(issues.items()):

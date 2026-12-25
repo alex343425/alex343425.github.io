@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>20 回合傷害模擬｜童話前線</title>
+  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="simulation.css">
+  <script defer src="character_data.js"></script>
+  <script defer src="simulation_data.js"></script>
+  <script defer src="picker.js"></script>
+  <script defer src="simulation-runner.js"></script>
+  <script defer src="simulation.js"></script>
+</head>
+<body>
+  <header><div class="wrap">
+    <a href="../index.html">‹　技能搜尋</a>
+    <h1>傷害計算器</h1>
+    <nav class="calc-tabs" aria-label="傷害計算模式">
+      <a href="index.html" id="singleLink">單技能試算</a>
+      <a href="simulation.html" aria-current="page">20 回合模擬</a>
+    </nav>
+    <button id="reset">重設條件</button>
+  </div></header>
+  <main class="wrap">
+    <div id="catalogStatus" role="status">正在載入角色與精靈資料…</div>
+    <div class="finder" hidden id="finder">
+      <label for="find" id="catalogCount">一般限定</label>
+      <input type="search" id="find" placeholder="角色名、ID、屬性或武器" autocomplete="off">
+      <select id="matches" aria-label="角色搜尋結果" hidden></select>
+    </div>
+    <div id="simulator" hidden>
+      <section class="intro">
+        <img id="portrait" width="76" height="76" alt="">
+        <div class="character-choice">
+          <label for="preset">出手角色</label>
+          <select id="preset"></select>
+          <div id="sequence"></div>
+        </div>
+        <select id="level" aria-label="角色階段"></select>
+        <div id="souls" class="switch" role="group" aria-label="人類魂配置">
+          <button data-dual="0" aria-pressed="false">5 攻魂</button>
+          <button data-dual="1" aria-pressed="true">5 二刀流</button>
+        </div>
+      </section>
+      <div class="dashboard">
+        <div class="controls">
+          <section class="panel team">
+            <div id="leaders">
+              <div class="leader-row">
+                <h2>隊長</h2>
+                <div class="switch" role="group" aria-label="帶隊方式">
+                  <button id="ownLeader" aria-pressed="true">自己帶隊</button>
+                  <button id="elementLeader" aria-pressed="false">屬性隊長</button>
+                </div>
+              </div>
+              <div id="leaderDetail" class="avatar-row" hidden>
+                <img id="leaderIcon" alt="" width="48" height="48">
+                <div>
+                  <b id="leaderName"></b>
+                  <select id="leaderChoice" aria-label="指定隊長或自動選擇最高平均傷害"></select>
+                </div>
+              </div>
+            </div>
+            <div class="avatar-row">
+              <img id="spiritIcon" alt="" width="50" height="50">
+              <div>
+                <label for="spirit">精靈</label>
+                <select id="spirit"></select>
+              </div>
+            </div>
+            <p class="note" id="spiritNote"></p>
+            <details id="spiritInfo"><summary>精靈編隊與主動技</summary><div></div></details>
+          </section>
+          <form class="panel" id="settings" autocomplete="off">
+            <h2>基礎能力</h2>
+            <div class="fields">
+              <label>轉生<select id="rebirth"></select></label>
+              <label>親愛度<select id="affection"></select></label>
+            </div>
+            <div id="boosts" role="group" aria-label="增傷區設定">
+              <label><span>被傷區上滿</span><input id="maxReceived" type="checkbox" role="switch"></label>
+              <label><span>屬弱區上滿</span><input id="maxWeakness" type="checkbox" role="switch"></label>
+              <label><span>予傷區上滿</span><input id="maxDealt" type="checkbox" role="switch"></label>
+            </div>
+            <p class="note">開啟後全程至少 +100%，予傷超過 +100% 時保留較高值。</p>
+            <h2>戰鬥設定</h2>
+            <div class="toggles">
+              <label>每回合開始受擊<input type="checkbox" id="enemyHits" role="switch" checked></label>
+              <label>剋屬目標<input type="checkbox" id="weak" role="switch"></label>
+              <label id="ultLabel">使用 ULT<input type="checkbox" id="ult" role="switch" checked></label>
+            </div>
+            <div class="fields">
+              <label>敵方打消<select id="dispel" aria-label="敵方打消間隔"></select></label>
+              <label>敵方防禦<input type="number" id="defense" min="0" step="1" value="170000" required></label>
+              <label>模擬場數<input type="number" id="runs" min="1" step="1" value="100" list="runChoices" required></label>
+              <datalist id="runChoices"><option value="1"><option value="100"><option value="500"><option value="1000"><option value="5000"></datalist>
+              <label>起始種子<input type="number" id="seed" min="0" max="4294967295" step="1" value="1" required></label>
+            </div>
+            <p class="note" id="ultNote"></p>
+            <button type="submit" id="run">開始模擬</button>
+          </form>
+        </div>
+        <section class="results" aria-label="20 回合模擬結果">
+          <div class="summary">
+            <div class="topline"><span>20 回合平均總傷害</span><span id="runCount"></span></div>
+            <div id="total">—</div>
+            <div id="exact"></div>
+            <div id="compare">
+              <div>平均出手<b id="casts">—</b></div>
+              <div>平均 HIT<b id="hits">—</b></div>
+              <div>平均 ULT<b id="ults">—</b></div>
+              <div>平均精靈施放<b id="spirits">—</b></div>
+            </div>
+            <div id="working" hidden>
+              <div><span id="progressText" role="status"></span><button id="cancel">停止</button></div>
+              <progress id="progress" value="0" max="100" aria-label="模擬進度"></progress>
+            </div>
+          </div>
+          <p id="notice" class="panel" role="alert" hidden></p>
+          <section class="panel" id="rounds" hidden>
+            <div class="topline chart-title">
+              <h2>各回合平均傷害</h2>
+              <div class="switch" role="group" aria-label="各回合顯示方式">
+                <button id="showChart" aria-pressed="true">圖表</button>
+                <button id="showTable" aria-pressed="false">明細</button>
+              </div>
+            </div>
+            <div id="chartView">
+              <div class="chart-head"><span id="unit"></span><span>最高回合 <b id="peak"></b></span></div>
+              <div id="plot">
+                <div id="axis" aria-hidden="true"></div>
+                <div id="bars" role="group" aria-label="選擇回合查看數值"></div>
+              </div>
+              <div id="focusRow" aria-live="polite"></div>
+            </div>
+            <div id="tableView" hidden>
+              <div class="scroll">
+                <table>
+                  <thead><tr><th>回合</th><th>平均出手</th><th>平均傷害</th><th>累計平均傷害</th></tr></thead>
+                  <tbody id="turnList"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+          <details class="panel" id="distribution" hidden>
+            <summary>傷害分布與觸發統計</summary>
+            <dl id="details"></dl>
+          </details>
+        </section>
+      </div>
+      <footer>每回合 45 秒，每 8 秒一次出手機會。只計本人傷害，隊友負責補位，精靈提供技能效果。<br>
+        相同設定與種子可重現結果。數值為模擬估算，顯示時四捨五入。</footer>
+    </div>
+  </main>
+</body>
+</html>

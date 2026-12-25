@@ -4,15 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>單技能傷害計算器｜童話前線</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <script defer src="damage.js?v=2"></script>
   <script defer src="presets.js?v=5"></script>
-  <script defer src="app.js?v=5"></script>
+  <script defer src="picker.js"></script>
+  <script defer src="app.js?v=6"></script>
 </head>
 <body>
   <header><div class="wrap">
     <a href="../index.html">‹　技能搜尋</a>
-    <h1>單技能傷害計算器</h1>
+    <h1>傷害計算器</h1>
+    <nav class="calc-tabs" aria-label="傷害計算模式">
+      <a href="index.html" aria-current="page">單技能試算</a>
+      <a href="simulation.html" id="simulationLink">20 回合模擬</a>
+    </nav>
     <button id="reset">重設條件</button>
   </div></header>
   <main class="wrap">

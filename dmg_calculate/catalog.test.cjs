@@ -15,7 +15,8 @@ test('聖誕克蕾雅從網站原文帶入的第三招與手算基準一致', ()
   assert.deepEqual(p.stats.slice(0,2),[8709,5000]);
   assert.deepEqual(p.bonuses,[4000,400,2000]);
   assert.deepEqual([p.attackUp,p.dealt,p.mark,p.charges],[200,120,55,1]);
-  assert.equal(Math.round(run(p).total),232286771606);
+  assert.deepEqual(p.stats.slice(4),[0,600]);
+  assert.equal(Math.round(run(p).total),235684598486);
 });
 
 test('聖誕與正月角色依各自的專武條件疊層，進撃不直接增傷', () => {
@@ -296,7 +297,7 @@ test('ジーヴァ配攻魂的第三次昇華套用前兩招狀態與一層專�
   assert.deepEqual([p.passive[0],p.passive[3],p.defenseDown,p.weaponIgnore],[830,240,15,20]);
   const r = run(p);
   assert.equal(r.increase,4.2);
-  assert.ok(Math.abs(r.total-437770344130.56)<0.001);
+  assert.ok(Math.abs(r.total-444189836482.56)<0.001);
 });
 
 test('能力依存與傷害種類各自判定，套用萬聖節哈帝斯的魔法修正', () => {

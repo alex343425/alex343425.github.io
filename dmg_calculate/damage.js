@@ -26,7 +26,7 @@ const Damage = (() => {
     crit = 1, next = 1, chain = 1, received = 0, weakness = 0, otherWeakness = 0,
     dealt = 0, directDealt = 1, dealtDown = 0, mark = 1, charges = 0, limit = 1,
     maxReceived = false, maxWeakness = false, maxDealt = false,
-    weapon, markWeapon, element, limitElement, followUps = [], weaponCount = 0, weaponPercent = 0
+    weapon, markWeapon, element, limitElement, limits, followUps = [], weaponCount = 0, weaponPercent = 0
   }) {
     // attackUp 為一般圖示加成，直接指定更高倍率的能力效果可以突破上限。
     const active = Math.max(Math.min(attackUp, attackCap), (directAttack - 1) * 100);
@@ -46,13 +46,18 @@ const Damage = (() => {
     // 未指定類型時，輸入的刻印及臨界視為已符合條件。
     let remaining = charges;
     let ready = limit > 1;
+    const consumedLimits = [];
     function append(kind, n, percent, factor, hitElement, secondWeakness) {
       if (!Number.isInteger(n) || n < 0 || n > 1000) throw new RangeError('請檢查段數');
       const increase = Math.max(0, common + clamp(secondWeakness, -100, 100)) / 100;
       const normal = base * percent / 100 * characterFactor * factor * crit * next * chain * increase;
       for (let i = 0; i < n; i++) {
         let multiplier = 1, effect = '一般';
-        if (ready && (!limitElement || limitElement === hitElement)) {
+        if (limits?.[hitElement] > 1 && !consumedLimits.includes(hitElement)) {
+          multiplier = limits[hitElement];
+          effect = '臨界';
+          consumedLimits.push(hitElement);
+        } else if (ready && (!limitElement || limitElement === hitElement)) {
           multiplier = limit;
           effect = '臨界';
           ready = false;
@@ -77,7 +82,8 @@ const Damage = (() => {
     if (!Number.isFinite(total)) throw new RangeError('請檢查輸入數值');
     return { raw, attackPct, attack, reduction, effectiveDefense, coefficient, base, perHit,
       receivedPct, weaknessPct, dealtPct, increase: Math.max(0, common + clamp(otherWeakness, -100, 100)) / 100,
-      hits, total, unmarked: sum(hits.map(h => h.normal)), remaining, ready };
+      hits, total, unmarked: sum(hits.map(h => h.normal)), remaining, ready,
+      ...(limits ? {consumedLimits} : {}) };
   }
 
   // Every variable skill has two outcomes. Resolve marks and prior skill thresholds before averaging.
