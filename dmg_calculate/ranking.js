@@ -45,7 +45,7 @@
     $('rows').replaceChildren(...results.map((r,i)=>{
       const li=document.createElement('li'),a=part('a','','columns');
       a.href=link(r.id,r.level,presets[current]);
-      const avatar=new Image(50,50);
+      const avatar=new Image(140,70);
       avatar.alt='';
       avatar.loading='lazy';
       avatar.src='../img/'+r.icon;

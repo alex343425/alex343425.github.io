@@ -1,4 +1,4 @@
-main.wrap{max-width:1020px;padding-top:24px}
+main.wrap{padding-top:24px}
 h2{font-size:24px}
 .conditions{margin:4px 0 18px;color:var(--soft);font-size:14px}
 .configs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
@@ -36,6 +36,9 @@ li:nth-child(-n+3) .rank{background:#faedcf;border-radius:50%;width:34px;line-he
 .damage:after{content:"";display:block;margin-top:5px;height:5px;border-radius:4px;background:linear-gradient(to right,#49957b var(--share),#e4eee9 var(--share))}
 .arrow{font-size:20px;color:var(--soft)}
 #empty{text-align:center;color:var(--soft);padding:24px}
+@media(max-width:940px){
+  .role img{width:100px;height:50px}
+}
 @media(max-width:760px){
   .panel{padding:12px 8px}
   .columns{grid-template-columns:36px minmax(0,1fr) minmax(150px,32%) 10px;padding:10px 4px;gap:6px}
@@ -43,7 +46,7 @@ li:nth-child(-n+3) .rank{background:#faedcf;border-radius:50%;width:34px;line-he
   .role small{display:block}
   .damage{font-size:14px}
   .role{font-size:14px;gap:6px}
-  .role img{width:40px;height:40px}
+  .role img{width:80px;height:40px}
   .configs{gap:6px;margin-bottom:12px}
   .configs button{padding:10px;align-content:start}
   .configs span{font-size:14px}
@@ -62,7 +65,7 @@ li:nth-child(-n+3) .rank{background:#faedcf;border-radius:50%;width:34px;line-he
   .columns{grid-template-columns:28px minmax(0,1fr) 10px;gap:3px 7px}
   .heading span:nth-child(4){display:none}
   .heading span:nth-child(2):after{content:" ／ 平均總傷害"}
-  .role img{width:36px;height:36px}
+  .role img{width:72px;height:36px}
   .rank,.arrow{grid-row:1/3}
   .rank{font-size:14px}
   li:nth-child(-n+3) .rank{width:27px;line-height:27px}

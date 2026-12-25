@@ -8,6 +8,11 @@
 .avatar-row img{border-radius:10px;object-fit:contain}
 .avatar-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .avatar-row select{display:block;width:100%;margin-top:5px}
+@media(min-width:861px){
+  #leaderDetail{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px}
+  #leaderDetail>div{display:contents}
+  #leaderChoice{grid-column:1/-1;margin:0}
+}
 .avatar-row label{font-weight:700}
 .spirit-row{gap:14px}
 .spirit-row img{width:25%;max-width:88px;height:auto;aspect-ratio:1}
@@ -104,7 +109,7 @@ footer{margin-top:12px}
 .dashboard{grid-template-columns:minmax(0,1fr);gap:14px}
 .dashboard .controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 .intro{flex-wrap:wrap}
-.character-choice{flex-basis:calc(100% - 100px)}
+.character-choice{flex-basis:calc(100% - 106px)}
 #souls{margin-left:auto}
 #plot{height:180px}
 }
@@ -112,7 +117,6 @@ footer{margin-top:12px}
 .dashboard .controls{grid-template-columns:100%}
 .dashboard .summary{min-height:0;padding:16px}
 .intro{padding-block:14px}
-.character-choice{flex-basis:calc(100% - 90px)}
 #compare{font-size:12px;gap:8px;grid-template-columns:1.15fr 1fr}
 #compare b{font-size:18px}
 #plot{margin-left:32px;height:160px}

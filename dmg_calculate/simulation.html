@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>20 回合傷害模擬｜童話前線</title>
-  <link rel="stylesheet" href="style.css?v=7">
-  <link rel="stylesheet" href="simulation.css">
+  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="simulation.css?v=2">
   <script defer src="character_data.js"></script>
   <script defer src="simulation_data.js?v=2"></script>
   <script defer src="picker.js"></script>
@@ -33,7 +33,7 @@
     </div>
     <div id="simulator" hidden>
       <section class="intro">
-        <img id="portrait" width="76" height="76" alt="">
+        <img id="portrait" width="140" height="70" alt="">
         <div class="character-choice">
           <label for="preset">出手角色</label>
           <select id="preset"></select>
@@ -57,7 +57,7 @@
                 </div>
               </div>
               <div id="leaderDetail" class="avatar-row" hidden>
-                <img id="leaderIcon" alt="" width="48" height="48">
+                <img id="leaderIcon" alt="" width="140" height="70">
                 <div>
                   <b id="leaderName"></b>
                   <select id="leaderChoice" aria-label="指定隊長或自動選擇最高平均傷害"></select>

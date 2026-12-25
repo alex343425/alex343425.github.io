@@ -42,6 +42,17 @@ async function main() {
     let workers=0;
     page.on('worker',()=>workers++);
     const el=id=>page.locator('#'+id);
+    async function checkDesktopPortraits(selector,count) {
+      await page.setViewportSize({width:1920,height:1080});
+      const images=page.locator(selector);
+      assert.equal(await images.count(),count);
+      assert.equal(await page.evaluate(()=>devicePixelRatio),1);
+      assert.ok(await images.evaluateAll(imgs=>imgs.every(img=>{
+        const {width,height}=img.getBoundingClientRect();
+        return width===140 && height===70;
+      })),selector);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
     async function ready() {
       await page.waitForSelector('#rounds:not([hidden]),#notice:not([hidden])',{timeout:30000});
       assert.equal(await el('rounds').isVisible(),true,await el('notice').textContent());
@@ -182,10 +193,12 @@ async function main() {
     await el('leaderChoice').selectOption('24011');
     await page.locator('[data-dual="0"]').click();
     await compare('23091',{runs:2,dual:false},['24011']);
+    await checkDesktopPortraits('#portrait,#leaderIcon',2);
     await el('singleLink').click();
     await el('leaderChoice').waitFor();
     assert.equal(await el('s5').inputValue(),'600');
     assert.equal(await el('leaderChoice').inputValue(),'24011');
+    await checkDesktopPortraits('#portrait,#leaderIcon',2);
     await el('simulationLink').click();
     await compare('23091',{runs:100,dual:false},['24011']);
     const file=pathToFileURL(path.join(__dirname,'simulation.html')).href;
@@ -208,6 +221,7 @@ async function main() {
       await page.goto(url);
       const rows=page.locator('#rows a');
       assert.equal(await rows.count(),Object.keys(catalog).length);
+      await checkDesktopPortraits('#rows img',Object.keys(catalog).length);
       for (let i=0;i<3;i++) {
         await page.locator('#configs button').nth(i).click();
         const values=(await page.locator('#rows .damage').allTextContents()).map(s=>Number(s.replaceAll(',','')));
