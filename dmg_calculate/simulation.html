@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css?v=7">
   <link rel="stylesheet" href="simulation.css">
   <script defer src="character_data.js"></script>
-  <script defer src="simulation_data.js"></script>
+  <script defer src="simulation_data.js?v=2"></script>
   <script defer src="picker.js"></script>
   <script defer src="battle-settings.js"></script>
   <script defer src="simulation-runner.js"></script>
@@ -80,11 +80,24 @@
             <details id="spiritInfo"><summary>精靈編隊與主動技</summary><div></div></details>
           </section>
           <form class="panel" id="settings" autocomplete="off">
+            <div class="leader-row">
+              <h2 id="accessoryTitle">飾品</h2>
+              <div class="switch accessory" role="radiogroup" aria-labelledby="accessoryTitle">
+                <label><input type="radio" name="accessory" id="talisman" checked><span>塔攻</span></label>
+                <label><input type="radio" name="accessory" id="daybreak"><span>高級塔防</span></label>
+              </div>
+            </div>
+            <p id="accessoryNote" class="note"></p>
             <h2>基礎能力</h2>
             <div class="fields">
               <label>轉生<select id="rebirth"></select></label>
               <label>親愛度<select id="affection"></select></label>
+              <label>綠技加成 %<input id="green" type="number" min="0" step="any" value="120" required></label>
+              <label>額外變化率 %<input id="extraChange" type="number" min="0" step="any" value="0" required></label>
+              <label>額外 CT 加速 %<input id="extraSpeed" type="number" min="0" step="any" value="0" required></label>
+              <label>額外基傷 %<input id="extraPower" type="number" min="0" step="any" value="0" required></label>
             </div>
+            <p class="note fixed-note">額外加成全程生效。CT 加速填 25 等於速度 +0.25 倍。基傷由主段均分。</p>
             <div id="boosts" role="group" aria-label="增傷區設定">
               <label><span>被傷區上滿</span><input id="maxReceived" type="checkbox" role="switch"></label>
               <label><span>屬弱區上滿</span><input id="maxWeakness" type="checkbox" role="switch"></label>
@@ -153,7 +166,7 @@
           <details class="panel" id="distribution" hidden>
             <summary>傷害分布與觸發統計</summary>
             <dl id="skillCounts"></dl>
-            <p class="note">各型態占本人固有技能的施放比例，不含 ULT。極 SC 延續計入超變化。</p>
+            <p class="note">各型態占本人固有技能的施放比例，含反擊，不含 ULT。極 SC 延續計入超變化。反擊傷害已計入總傷害。</p>
             <dl id="details"></dl>
           </details>
         </section>

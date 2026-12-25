@@ -11,7 +11,7 @@ function* batches(profile,runs,options={}) {
   if (!Number.isInteger(start)||start<0||start>0xffffffff) throw new RangeError('種子必須介於 0～4294967295');
   if (options.random||options.spiritRandom||options.damageRandom) throw new Error('多場平均請以種子指定隨機序列');
   const totals=[],mean={},fields=['casts','resolutions','recharges','hits','marks','limits','clears','blocks',
-    'ultCasts','ultDamage','spiritCasts','hpDamage','chain'];
+    'ultCasts','ultDamage','retaliations','retaliationDamage','spiritCasts','hpDamage','chain'];
   let settings,lowest,highest,average=0,m2=0;
   for (let i=0;i<runs;i++) {
     const seed=(start+i)>>>0;

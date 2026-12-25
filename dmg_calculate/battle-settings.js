@@ -15,6 +15,7 @@ const BattleSettings=(()=>{
   ];
   function settings({boost}) {
     return {runs:100,seed:1,rebirth:0,affection:4,enemyHits:true,dispelEvery:0,defense:170000,
+      daybreak:false,green:120,extraChange:0,extraSpeed:0,extraPower:0,
       dual:true,weak:false,ult:true,maxReceived:boost,maxWeakness:boost,maxDealt:boost};
   }
   function link(id,level,preset) {

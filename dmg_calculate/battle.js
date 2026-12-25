@@ -4,7 +4,7 @@ const damageMath=typeof module!=='undefined'?require('./damage.js'):Damage;
 const presetMath=typeof module!=='undefined'?require('./presets.js'):Presets;
 const rules=typeof module!=='undefined'?require('./effect_dictionary.json'):self.simulationData.rules;
 
-function createBattle(profile,{weak=false,dual=true,defense=170000,rebirth=0,affection=4,
+function createBattle(profile,{weak=false,dual=true,defense=170000,rebirth=0,affection=4,green=120,extraPower=0,
   maxReceived=false,maxWeakness=false,maxDealt=false},random) {
   if (!Number.isFinite(defense)||defense<0) throw new RangeError('敵方防禦必須是非負數');
   for (const [key,level] of [['轉生',rebirth],['親愛',affection]]) {
@@ -86,7 +86,7 @@ function createBattle(profile,{weak=false,dual=true,defense=170000,rebirth=0,aff
     const ready=mark || skill.attack.some(a=>limits.get(a.element)?.readyAt<=time);
     return !!ready && Math.max(best('next',p.base.next),stacks*(p.per.next??0))>1;
   }
-  function strike(skill,time,chain,stacks) {
+  function strike(skill,time,chain,stacks,retaliationFactor=1) {
     const p=profile.alternate && skill.category===profile.alternate.category ? profile.alternate : profile;
     category=p.category;
     const before=snapshot(), [main,...others]=skill.attack;
@@ -101,14 +101,16 @@ function createBattle(profile,{weak=false,dual=true,defense=170000,rebirth=0,aff
     const c=p.base;
     // Replace the two fixed stat slots without changing the shared character preset.
     const stats=[...c.stats.slice(0,4),rules.轉生[rebirth],rules.親愛[affection]];
-    const config={...c,stats,chain,defense,maxReceived,maxWeakness,maxDealt,
+    const config={...c,stats,chain,defense,maxReceived,maxWeakness,maxDealt,retaliationFactor,
       attackUp:sum('attackUp'),directAttack:best('directAttack',1),
       directDealt:best('directDealt',c.directDealt),crit:best('crit',p.critByTurn[turn-1]),
       next:best('next',c.next),extra:0,weaponIgnore:c.weaponIgnore+sum('uncapped')};
     for (const key of ['dealt','received','weakness','defenseDown']) config[key]+=sum(key);
     const input=presetMath.resolve({on:{config,cap:p.cap,per:p.per}},{dual,stacks});
+    input.passive[4]=green;
     input.passive.push(stat);
     input.bonuses.push(bonus);
+    if (extraPower) input.bonuses.push(extraPower);
     let range=[input.extra,input.extra];
     for (const r of [p.extra,...buffs.filter(b=>b.key==='extra').map(b=>b.value)]) {
       if (r[0]+r[1]>range[0]+range[1]) range=r;

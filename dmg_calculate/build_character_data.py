@@ -74,7 +74,7 @@ def build_simulation_data(chars):
                 if row['skill_state'].startswith(('限突', '昇華')) or row['skill_state'] == 'ULT']
             for k, char in chars.items()}
     payload = dict(skills=rows, rules=read(HERE / 'effect_dictionary.json'),
-                   accessories=[a for a in read(SITE / 'data_acc.json') if 21054 <= a['id'] <= 21061],
+                   accessories=[a for a in read(SITE / 'data_acc.json') if 21054 <= a['id'] <= 21061 or a['id'] == 21444],
                    spirits=[dict(s, icon=icon(s['id'])) for s in read(SITE / 'game_data_spirit.json')])
     raw = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
     (HERE / 'simulation_data.js').write_text('window.simulationData=' + raw + ';\n', encoding='utf-8')

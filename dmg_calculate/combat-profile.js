@@ -5,7 +5,7 @@ const node=typeof module!=='undefined';
 const {scope,clean,chance} = node?require('./timing-profile.js'):TimingProfile;
 const presetMath = node?require('./presets.js'):Presets;
 const rules = node?require('./effect_dictionary.json'):self.simulationData.rules;
-const accessories = node?require('../data_acc.json').filter(a=>a.id>=21054 && a.id<=21061):self.simulationData.accessories;
+const accessories = node?require('../data_acc.json').filter(a=>(a.id>=21054 && a.id<=21061)||a.id===21444):self.simulationData.accessories;
 const stats = {攻撃力:'Offence',攻撃魔力:'Magic',防御力:'Defence',すばやさ:'Speed',回復魔力:'Heal'};
 const categories = {橘:'攻撃',紫:'攻撃魔法',藍:'特殊',粉:'補助'};
 const elements = {火:'樹',樹:'水',水:'火',光:'闇',闇:'光'};
@@ -111,7 +111,7 @@ function hpDamage(text) {
     m=>({rate:chance(m[1]),amount:Number(m[2])*1e8}));
 }
 
-function compileBattle(role,level,leader,leaderId,char,alternate=null) {
+function compileBattle(role,level,leader,leaderId,char,{daybreak=false,alternate=null}={}) {
   const raw=role.levels[level];
   const stage=raw.main ? presetMath.withLeader(raw,leaderId) : raw;
   const stat=stage.main?.stat ?? '回復魔力';
@@ -124,9 +124,9 @@ function compileBattle(role,level,leader,leaderId,char,alternate=null) {
   const [fixed,tail='']=clean(role.sources.專武).split('所持している');
   const wp=scope(fixed,role);
   const growth=[], onTurn=[], onSkill=[];
-  const accessory=accessories.find(a=>a.n===weapon+'のタリスマン');
+  const accessory=accessories.find(a=>daybreak?a.id===21444:a.n===weapon+'のタリスマン');
   const offensive=stat==='攻撃力'||stat==='攻撃魔力';
-  let revenge=offensive?50:0, revengePower=0, protection=0;
+  let revenge=!daybreak&&offensive?50:0, revengePower=0, protection=0;
   const permanent=[];
   for(const piece of (ls+'、'+wp).replace(/リベンジが発動し、/g,'リベンジが発動し').split(/[、・]/)) {
     const turn=piece.includes('毎ターン開始時');
@@ -177,7 +177,7 @@ function compileBattle(role,level,leader,leaderId,char,alternate=null) {
   const statsNow=[...c.stats], passive=[...c.passive];
   for (const {effect} of onTurn) if (effect.key==='attackUp') passive[0]-=effect.value;
   statsNow[2]=accessory.s[stats[stat]];
-  passive[6]=offensive?40:0;
+  passive[6]=daybreak?15:offensive?40:0;
   const always=permanent.map(p=>p.text).join('、');
   const number=(pattern,def=0)=>Number(always.match(pattern)?.[1]??def);
   const fixedCrit=text=>Math.max(crit(text),...Array.from(text.replace(/確率[\d.]+%でクリティカル(?:時の)?ダメージが?[\d.]+倍/g,'')
@@ -189,7 +189,7 @@ function compileBattle(role,level,leader,leaderId,char,alternate=null) {
   out.extra=continuous(always);
   out.base={
     stats:statsNow,passive,bonuses:c.bonuses.slice(0,2),type:c.type,weapon,
-    attackCap:c.attackCap+20,defenseCap:c.defenseCap,accessoryIgnore:40,weaponIgnore:c.weaponIgnore,
+    attackCap:c.attackCap+(daybreak?0:20),defenseCap:c.defenseCap,accessoryIgnore:daybreak?0:40,weaponIgnore:c.weaponIgnore,
     defenseDown:number(/(?:防御力|全パラメータ)(\d+)%(?:ダウン|減少)/),
     received:number(/被ダメージ(\d+)%上昇/),weakness:number(new RegExp(element+'属性耐性(\\d+)%減少')),
     dealt:number(/与ダメージ(\d+)%上昇/),directDealt:number(/与ダメージ([\d.]+)倍/,1),
@@ -204,7 +204,7 @@ function compileBattle(role,level,leader,leaderId,char,alternate=null) {
     out.per.bonus=bonus(tail);
     out.base.type=category==='特殊'?'物理':'魔法';
   } else if (types.length>1) {
-    out.alternate=compileBattle(role,level,leader,leaderId,char,types[1]);
+    out.alternate=compileBattle(role,level,leader,leaderId,char,{daybreak,alternate:types[1]});
     out.effects=(piece,duration,enemy,current)=>effectsFor(piece,duration,enemy,
       current===category?{...ctx,category:types[1]}:ctx);
   }

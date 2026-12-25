@@ -54,10 +54,22 @@ const TimingProfile = (() => {
     return effects;
   }
 
+  // 固有スキルカウンター is separate from counters that track weapon stacks.
+  function retaliationRule(text) {
+    const m=text.match(/威力(\d+)%固有スキルの?カウンター/);
+    if (!m) return null;
+    const prefix=text.slice(0,m.index);
+    const rate=chance(prefix.split(/[、・&]/).at(-1));
+    const stacked=prefix.includes('所持している');
+    const spend=prefix.includes('バフを全て消費して');
+    const scale=spend?'spend':!stacked?'fixed':text.includes('カウンター確率')?'rate':'power';
+    return {power:Number(m[1]),rate,scale};
+  }
+
   function weaponRules(text,role,combat) {
     const [fixed,tail] = text.split('所持している');
     const per = tail ? passive(scope(tail.split('につき')[1] ?? '',role),'專武疊層') : [];
-    if (!tail || (!combat && !per.length)) return null;
+    if (!tail || (!combat && !per.length && !tail.includes('カウンター'))) return null;
     const start = fixed.split('特殊効果:').at(-1);
     const triggers = [];
     const clauses = start.replace(/(「被ダメージ[^《]+?の効果を)(\d+回付与する度もしくは)(\d+回付与される度)/,'$1$2$1$3');
@@ -79,7 +91,7 @@ const TimingProfile = (() => {
       healing:start.includes('回復量'), sleep:start.includes('眠り/昏睡'),
       turnRate:Number(start.match(/毎ターン開始時に確率(\d+)%で《/)?.[1] ?? 0),
       decay:/毎ターン開始時に《[^》]+》バフを1つ減少/.test(start),
-      spendOnHit:!!combat && tail.includes('個の状態でダメージを受けた時'),
+      spendOnHit:tail.includes('個の状態でダメージを受けた時'),
       onHit:/ダメージを受ける度に《[^》]+》バフを1つ獲得/.test(start) ? 1 :
         /ダメージを受ける度に?《[^》]+》バフを1つ減少/.test(start) ? -1 : 0
     };
@@ -122,6 +134,8 @@ const TimingProfile = (() => {
             if (spend) add('stacks',spend[1]==='全て'?-weapon.cap:-parseInt(spend[1],10));
           }
           if (!other && !enemy) {
+            const retaliation=piece.match(/(?:1|一)回限り威力(\d+)%固有スキルの?カウンター/);
+            if (retaliation) add('retaliation',Number(retaliation[1]));
             const speed = piece.match(/CT増加速度([\d.]+)倍/);
             if (speed) add('speed',speedBonus(speed[1]));
             const change = piece.match(/スキル変化率([\d.]+)(%|倍)/);
@@ -150,7 +164,7 @@ const TimingProfile = (() => {
             result.push({rate:piece.includes('躱す') ? 100 : chance(piece),effects,combatEffects,weakOnly:!!target});
         }
       }
-      const regular = clause.replace(/\((万能の印[^()]*)\)を付与/g,'($1)が発動').replace(/\(([^()]*)\)が発動/g,
+      const regular = clause.replace(/\((万能の印[^()]*)\)を付与/g,'($1)が発動').replace(/\(([^()]*固有スキルカウンター必ず発動)\)(?!が発動)/g,'($1)が発動').replace(/\(([^()]*)\)が発動/g,
         (_,inner)=>{parse(inner,2);return '';});
       parse(regular,3);
     }
@@ -175,6 +189,7 @@ const TimingProfile = (() => {
     if (skills.some(s=>!Number.isFinite(s.ct) || s.ct<=0)) throw new Error(role.name+' CT 資料不完整');
     return {
       name:role.name, level:Number(level), leader:leader.name, skills, weapon, combat,
+      retaliation:retaliationRule(weaponText),
       route:route(rows.filter(Boolean).map(r=>clean(r.description)).join('|'),!!rows[2]),
       chainTier:chainTier(leaderText),
       passives:[...passive(leaderText,'隊長'),...passive(scope(weaponText.split('所持している')[0],role),'專武')]

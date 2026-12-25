@@ -42,7 +42,7 @@ test('模擬分頁的角色、CT、各階段技能和 ULT 與命令列資料一�
 
 test('模擬分頁的精靈、飾品和效果字典與命令列資料一致，精靈圖示可用',()=>{
   assert.deepEqual(data.rules,require('./effect_dictionary.json'));
-  assert.deepEqual(data.accessories,require('../data_acc.json').filter(a=>a.id>=21054&&a.id<=21061));
+  assert.deepEqual(data.accessories,require('../data_acc.json').filter(a=>(a.id>=21054&&a.id<=21061)||a.id===21444));
   assert.deepEqual(data.spirits.map(({icon,...s})=>s),require('../game_data_spirit.json'));
   for (const {icon,id} of data.spirits) {
     assert.equal(path.parse(icon).name,String(id));

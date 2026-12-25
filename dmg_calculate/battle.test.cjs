@@ -75,6 +75,27 @@ test('三區獨立上滿，打消後與 ULT 仍適用，既有直接予傷可超
   }
 });
 
+test('高級塔防按依存能力換固定值，只保留其他來源的リベンジ、上限及減防',()=>{
+  for (const [id,value] of [[24051,2000],[13701,2000],[20041,4000],[21271,4000],[23131,8000],[22591,2000]]) {
+    const standard=load(id).combat;
+    const tower=load(id,null,null,{daybreak:true});
+    const p=tower.combat;
+    assert.equal(p.accessory,'デイブレイク【改】');
+    assert.equal(p.base.stats[2],value);
+    assert.equal(p.base.passive[6],15);
+    assert.equal(p.base.accessoryIgnore,0);
+    assert.equal(p.base.weaponIgnore,standard.base.weaponIgnore);
+    assert.equal(p.base.attackCap,standard.base.attackCap-20);
+    assert.equal(turns(simulate(tower))[0].revenge,id===22591?110:0);
+  }
+  const talisman=simulate(load('24051'));
+  const daybreak=simulate(load('24051',null,null,{daybreak:true}));
+  assert.equal(talisman.accessory,'槍のタリスマン');
+  assert.equal(turns(talisman)[0].revenge,50);
+  assert.ok(daybreak.summary.damage<talisman.summary.damage);
+  assert.equal(daybreak.summary.casts,talisman.summary.casts);
+});
+
 test('臨界分屬性保留，未滿 16 秒不刷新，啟動後優先消耗並逐 HIT 使用刻印',()=>{
   const {b,strike}=fixture();
   b.grant(limit('樹',80),0);

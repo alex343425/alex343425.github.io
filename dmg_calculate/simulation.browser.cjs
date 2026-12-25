@@ -55,6 +55,9 @@ async function main() {
       assert.equal(await el('spiritIcon').getAttribute('alt'),answer.spirit.name);
       const {casts,counts,ultCasts}=answer.mean;
       const number=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+      const statistic=label=>page.locator('#details dt',{hasText:label}).locator('+ dd').textContent();
+      assert.equal(await statistic('平均反擊次數'),number(answer.mean.retaliations));
+      assert.equal(await statistic('平均反擊傷害'),fmt(answer.mean.retaliationDamage));
       assert.equal(await page.locator('#casts small').textContent(),'('+number(100*casts/113)+'%)');
       const intrinsic=Math.round((casts-ultCasts)*settings.runs);
       const forms=[counts.base,counts.change,counts.super+counts.repeat].map(n=>{
@@ -78,9 +81,12 @@ async function main() {
     await compare(Object.keys(catalog).at(-1),{runs:100});
     const boostIds=['maxReceived','maxWeakness','maxDealt'];
     async function checkDefaults() {
+      assert.ok(await el('talisman').isChecked());
       assert.ok(await el('defaultSpirit').isChecked());
       assert.equal(await el('rebirth').inputValue(),'0');
       assert.equal(await el('affection').inputValue(),'4');
+      for (const key of ['green','extraChange','extraSpeed','extraPower'])
+        assert.equal(await el(key).inputValue(),key==='green'?'120':'0');
       for (const key of boostIds) assert.equal(await el(key).isChecked(),false);
     }
     await checkDefaults();
@@ -108,13 +114,16 @@ async function main() {
     await el('dispel').selectOption('2');
     await el('ult').uncheck();
     await el('defense').fill('100000');
+    await el('daybreak').check();
+    const bonuses={green:150,extraChange:210,extraSpeed:27.5,extraPower:2000};
+    for (const [key,value] of Object.entries(bonuses)) await el(key).fill(String(value));
     await el('rebirth').selectOption('15');
     await el('affection').selectOption('9');
     for (const key of boostIds) await el(key).check();
     await page.locator('[data-dual="0"]').click();
     await el('elementLeader').click();
     const settings={weak:true,spirit:81761,runs:5,seed:123,enemyHits:false,dispelEvery:2,ult:false,defense:100000,dual:false,
-      rebirth:15,affection:9,maxReceived:true,maxWeakness:true,maxDealt:true};
+      rebirth:15,affection:9,daybreak:true,maxReceived:true,maxWeakness:true,maxDealt:true,...bonuses};
     const fire=['23561','24011'];
     await compare('23091',settings,fire);
     for (const width of [1350,900,760,390,330]) await viewport(width);
@@ -123,6 +132,7 @@ async function main() {
     await compare('23091',{...settings,level:'90'},['24011']);
     await page.reload();
     await compare('23091',{...settings,level:'90'},['24011']);
+    assert.ok(await el('daybreak').isChecked());
     assert.ok(await el('recommendedSpirit').isChecked());
     await el('preset').selectOption('23791');
     const all=Object.keys(catalog[23791].levels[90].leaders);
@@ -136,6 +146,7 @@ async function main() {
     await el('spirit').selectOption('81761');
     await el('preset').selectOption('24051');
     await compare('24051',{...settings,spirit:81781},['23581']);
+    assert.ok(await el('daybreak').isChecked());
     assert.ok(await el('recommendedSpirit').isChecked());
     await el('preset').selectOption('13451');
     await compare('13451',{...settings,spirit:81741},['23751']);
@@ -154,6 +165,11 @@ async function main() {
     await compare('24091',{...settings,spirit:81791},Object.keys(catalog[24091].levels[90].leaders));
     await el('reset').click();
     await checkDefaults();
+    await el('preset').selectOption('21481');
+    await compare('21481',{runs:100});
+    await el('enemyHits').uncheck();
+    await compare('21481',{runs:100,enemyHits:false});
+    await el('reset').click();
     await el('preset').selectOption('23091');
     await compare('23091',{runs:100});
     await el('runs').fill('100000');
@@ -175,12 +191,18 @@ async function main() {
     const file=pathToFileURL(path.join(__dirname,'simulation.html')).href;
     await page.goto(file+'?id=23091&weak=1&spirit=81761&runs=42');
     await compare('23091',{weak:true,spirit:81761,runs:42});
+    await el('daybreak').check();
+    await compare('23091',{weak:true,spirit:81761,runs:42,daybreak:true});
+    await el('talisman').check();
+    await compare('23091',{weak:true,spirit:81761,runs:42});
     await el('preset').selectOption('24051');
     await compare('24051',{weak:true,runs:42,spirit:81781});
     await el('affection').selectOption('0');
     await el('rebirth').selectOption('11');
     await el('maxReceived').check();
     await compare('24051',{weak:true,runs:42,affection:0,rebirth:11,maxReceived:true,spirit:81781});
+    await el('preset').selectOption('21291');
+    await compare('21291',{weak:true,runs:42,affection:0,rebirth:11,maxReceived:true,spirit:81781});
     const ranking=pathToFileURL(path.join(__dirname,'ranking.html')).href;
     for (const url of [base+'ranking.html',ranking]) {
       await page.goto(url);
@@ -199,6 +221,7 @@ async function main() {
         await rows.first().click();
         await ready();
         assert.equal(await el('exact').textContent(),top);
+        assert.ok(await el('talisman').isChecked());
         assert.equal(await el('runs').inputValue(),'100');
         assert.equal(await el('elementLeader').getAttribute('aria-pressed'),String(i===2));
         assert.ok(await el(i?'recommendedSpirit':'defaultSpirit').isChecked());
@@ -206,6 +229,13 @@ async function main() {
         await page.goBack();
         await el('rows').waitFor();
       }
+      const counter=page.locator('#rows a[href*="id=22191"]');
+      const saved=await counter.locator('.damage').textContent();
+      await counter.click();
+      await ready();
+      assert.equal(await el('exact').textContent(),saved);
+      await page.goBack();
+      await el('rows').waitFor();
       await el('element').selectOption('火');
       await el('weapon').selectOption('槍');
       const matches=Object.values(catalog).filter(r=>r.element==='火'&&r.weapon==='槍');

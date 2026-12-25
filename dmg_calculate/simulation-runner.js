@@ -10,7 +10,7 @@ const SimulationRunner=(()=>{
     const {role,level,skills,leaders,settings,runs,ult}=job;
     const char={skill:skills}, results=[];
     for (const [index,{id,leader,spirit}] of leaders.entries()) {
-      const combat=CombatProfile.compileBattle(role,level,leader,role===leader?null:id,char);
+      const combat=CombatProfile.compileBattle(role,level,leader,role===leader?null:id,char,{daybreak:settings.daybreak});
       const profile=TimingProfile.compile(char,role,level,leader,combat);
       SupportProfile.attachSupport(profile,char,role,leader,{spirit,ult});
       const iterator=SimulationStats.batches(profile,runs,settings);

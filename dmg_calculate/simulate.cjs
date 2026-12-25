@@ -17,7 +17,7 @@ function loadProfile(id, level, leaderId,options={}) {
   if (leaderId && leaderId!==id && (!leader?.sources?.隊長技.includes('常時全スキル威力12.0倍') ||
       role.element!=='全' && role.element!==leader.element)) throw new Error('請選擇同屬性專門隊長或本人');
   const char=require('../charjson/'+id+'.json');
-  const combat=timingOnly ? null : require('./combat-profile.js').compileBattle(role,level,leader,role===leader?null:leaderId,char);
+  const combat=timingOnly ? null : require('./combat-profile.js').compileBattle(role,level,leader,role===leader?null:leaderId,char,{daybreak:options.daybreak});
   const profile=compile(char,role,level,leader,combat);
   return timingOnly?profile:attachSupport(profile,char,role,leader,options);
 }
@@ -28,7 +28,7 @@ const effectNames={
   attackUp:'能力',directAttack:'能力',bonus:'基傷',crit:'暴擊',extra:'連續化',next:'次回威力',
   defenseDown:'降防',uncapped:'額外降防',dealt:'予傷',directDealt:'予傷',received:'被傷',weakness:'屬弱',
   barrier:'打消屏障',protect:'持續打消屏障',speed:'CT 加速',advance:'進撃',change:'變化率',
-  revenge:'リベンジ',revengePower:'リベンジ基傷'
+  revenge:'リベンジ',revengePower:'リベンジ基傷',retaliation:'反擊'
 };
 function effectList(effects) {
   const counts=new Map();
@@ -64,16 +64,18 @@ function supportText(run) {
 }
 function trainingText(run) {
   const boosts=[run.maxReceived&&'被傷',run.maxWeakness&&'屬弱',run.maxDealt&&'予傷'].filter(Boolean);
-  return '轉生 Lv.'+run.rebirth+'　親愛度 Lv.'+run.affection+'　增傷區上滿 '+(boosts.join('、')||'關');
+  return '轉生 Lv.'+run.rebirth+'　親愛度 Lv.'+run.affection+'　增傷區上滿 '+(boosts.join('、')||'關')+
+    '　綠技 '+run.green+'%　額外變化率 +'+run.extraChange+'%　額外 CT 加速 +'+run.extraSpeed+'%　額外基傷 +'+run.extraPower+'%';
 }
 function describeMany(run) {
   const {mean:m,damage:d}=run;
   return [
-    run.name+' Lv.'+run.level+'　隊長 '+run.leader+'　'+supportText(run),
+    run.name+' Lv.'+run.level+'　隊長 '+run.leader+'　'+run.accessory+'　'+supportText(run),
     run.runs+' 場 × 20 回合　種子 '+run.seed+'～'+run.lastSeed+'　受擊 '+(run.enemyHits?'開':'關')+
       '　打消 '+(run.dispelEvery?'每 '+run.dispelEvery+' 回合':'關')+'　剋屬 '+(run.weak?'是':'否')+
       '　敵防 '+damage(run.defense)+'　'+(run.dual?'5 二刀流':'能力人魂'),
     trainingText(run),
+    '平均反擊 '+fmt(m.retaliations)+' 次　反擊傷害 '+damage(m.retaliationDamage),
     '平均總傷害 '+damage(m.damage)+'　中位數 '+damage(d.median)+'　標準差 '+damage(d.sd),
     '第 10～90 百分位 '+damage(d.p10)+' ～ '+damage(d.p90),
     '最低 '+damage(run.lowest.damage)+'（種子 '+run.lowest.seed+'）　最高 '+damage(run.highest.damage)+'（種子 '+run.highest.seed+'）',
@@ -102,6 +104,7 @@ function describe(run,summaryOnly=false) {
     ' 擊　臨界 '+s.limits+' 擊　打消 '+s.clears+' 次　屏障阻擋 '+s.blocks+' 次',
     '各回合傷害　'+s.damageByTurn.map(damage).join('／'));
   if (s.hpDamage) lines.push('總傷害中包含 HP 比例傷害 '+damage(s.hpDamage)+'（觸發時按上限）');
+  if (s.retaliations) lines.push('本人出手中反擊 '+s.retaliations+' 次'+(s.damage!=null?'　反擊傷害 '+damage(s.retaliationDamage):''));
   if (run.spirit) lines.push('精靈 '+s.spiritCasts+' 次（各階 '+s.spiritTiers.join('／')+'）　總連鎖 '+s.chain);
   if (run.ultimate) lines.push('本人出手中 ULT '+s.ultCasts+' 次　ULT 傷害 '+damage(s.ultDamage));
   if (summaryOnly) return lines.join('\n');
@@ -123,6 +126,7 @@ function describe(run,summaryOnly=false) {
       lines.push('','第 '+e.turn+' 回合　'+e.time+' 秒　CT '+fmt(e.before)+'% → '+fmt(e.after)+'%　進撃 +'+
         fmt(e.advance)+'%　回合充能 +'+e.turnCT+'%　到期 '+(e.expired.length+(e.expiredCombat?.length??0))+' 項'+
         (run.weapon?'　專武層數 '+e.previous+' → '+e.beforeHit+' → '+e.stacks:'')+
+        (e.retaliation?'　觸發反擊 '+e.retaliation+'%':'')+
         (e.dispel ? e.blocked?'　屏障阻擋打消':'　打消 '+(e.removed.length+e.removedTiming.length)+' 項':'')+
         (e.revenge?'　リベンジ +'+e.revenge+'%':''));
       if (e.cleared && (e.removed.length||e.removedTiming.length))
@@ -149,8 +153,8 @@ function describe(run,summaryOnly=false) {
     for (const check of e.checks) notes.push(check.source+'再充能 '+check.rate+'%'+(check.success?'成功':'失敗'));
     if (run.weapon) notes.push('專武 '+e.previous+' → '+e.stacks+' 層');
     if (e.buffs.length) notes.push(...e.buffs.map(b=>
-      ({speed:'CT 加速',advance:'進撃',change:'變化率'}[b.kind])+' +'+fmt(b.kind==='speed'?b.value/10:b.value)+'% 至第 '+b.until+' 回合末'));
-    lines.push(prefix+'　'+e.form+(e.state===3&&!e.ultimate?'（延續）':'')+'「'+e.skill+'」'+(e.resolutions===2?' ×2':'')+
+      effectNames[b.kind]+(b.kind==='retaliation'?' ':' +')+fmt(b.kind==='speed'?b.value/10:b.value)+'% 至第 '+b.until+' 回合末'));
+    lines.push(prefix+(e.retaliation?'　反擊 ×'+fmt(e.retaliation/100):'')+'　'+e.form+(e.state===3&&!e.ultimate?'（延續）':'')+'「'+e.skill+'」'+(e.resolutions===2?' ×2':'')+
       ' → '+e.nextForm+(e.next===3?'（延續）':'')+'　變化率加成 +'+fmt(e.change)+'%　CT 剩餘 '+fmt(e.after)+'%　速度 ×'+fmt(e.nextSpeed)+
       (notes.length?'　'+notes.join('、'):''));
     for (const a of e.attacks??[]) {
@@ -172,10 +176,12 @@ function main() {
     seed:{type:'string',default:'1'}, level:{type:'string'}, leader:{type:'string'},
     dispel:{type:'string',default:'0'}, defense:{type:'string',default:'170000'},
     rebirth:{type:'string',default:'0'},affection:{type:'string',default:'4'},
+    green:{type:'string',default:'120'},'extra-change':{type:'string',default:'0'},
+    'extra-speed':{type:'string',default:'0'},'extra-power':{type:'string',default:'0'},
     'max-received':{type:'boolean'},'max-weakness':{type:'boolean'},'max-dealt':{type:'boolean'},
     spirit:{type:'string'}, runs:{type:'string'}, 'list-spirits':{type:'boolean'},
     'no-ult':{type:'boolean'},'legacy-spirit':{type:'boolean'},
-    'attack-souls':{type:'boolean'}, 'timing-only':{type:'boolean'},
+    'attack-souls':{type:'boolean'},daybreak:{type:'boolean'}, 'timing-only':{type:'boolean'},
     'no-hit':{type:'boolean'}, weak:{type:'boolean'}, json:{type:'boolean'}, summary:{type:'boolean'},
     help:{type:'boolean',short:'h'}
   }});
@@ -187,15 +193,18 @@ function main() {
     return;
   }
   if (v.help || !ids.length) {
+    console.log('飾品預設塔攻，可用 --daybreak 切換高級塔防');
+    console.log('加成選項（%） [--green 120] [--extra-change 0] [--extra-speed 0] [--extra-power 0]');
     console.log('node dmg_calculate/simulate.cjs 角色ID [--level 90|100] [--leader 隊長ID] [--spirit 精靈ID或日文名 | --legacy-spirit] [--no-ult] [--runs 場數] [--seed 1] [--weak] [--no-hit] [--dispel N] [--defense 170000] [--attack-souls] [--rebirth 0～15] [--affection 0|2|4|7|9] [--max-received] [--max-weakness] [--max-dealt] [--timing-only] [--summary | --json]\nnode dmg_calculate/simulate.cjs [角色ID] [--leader 隊長ID] --list-spirits');
     return;
   }
   if (ids.length!==1 || (v.json && v.summary)) throw new Error('請指定一名角色及一種輸出模式');
   if (v.spirit && (v['legacy-spirit']||v['timing-only'])) throw new Error('指定精靈時請使用完整模擬模式');
-  const profile=loadProfile(ids[0],v.level,v.leader,{timingOnly:v['timing-only'],
+  const profile=loadProfile(ids[0],v.level,v.leader,{timingOnly:v['timing-only'],daybreak:v.daybreak,
     spirit:v['legacy-spirit']?null:v.spirit,ult:!v['no-ult']});
   const options={seed:Number(v.seed),weak:!!v.weak,enemyHits:!v['no-hit'],
     rebirth:Number(v.rebirth),affection:Number(v.affection),
+    green:Number(v.green),extraChange:Number(v['extra-change']),extraSpeed:Number(v['extra-speed']),extraPower:Number(v['extra-power']),
     maxReceived:!!v['max-received'],maxWeakness:!!v['max-weakness'],maxDealt:!!v['max-dealt'],
     dual:!v['attack-souls'],dispelEvery:Number(v.dispel),defense:Number(v.defense)};
   const run=v.runs==null?simulate(profile,options):simulateMany(profile,Number(v.runs),options);

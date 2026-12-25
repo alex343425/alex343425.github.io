@@ -13,7 +13,7 @@ function score(id,level,preset) {
   for (const leader of ids) {
     const spirit=preset.recommend?recommended[catalog[leader??id].element]:'81031';
     if (!spirit) throw new Error('缺少推薦精靈 '+id);
-    const profile=loadProfile(id,level,leader,{spirit,ult:options.ult});
+    const profile=loadProfile(id,level,leader,{spirit,ult:options.ult,daybreak:options.daybreak});
     const {mean}=simulateMany(profile,options.runs,options);
     best=Math.max(best,mean.damage);
   }

@@ -198,7 +198,10 @@ test('全名單每個階段，自己及所有適用隊長都能跑完 20 回合'
         for (const e of r.events) {
           assert.ok(e.before>=0&&e.before<=100&&e.speed>=1,id);
           if (e.kind!=='cast') continue;
-          assert.equal(e.before,100);
+          if (e.retaliation) {
+            assert.equal(e.second<8,true);
+            assert.ok(e.after>=e.before-1e-10);
+          } else assert.equal(e.before,100);
           assert.ok(e.after>=0&&e.after<=100&&e.nextSpeed>=1,id);
           assert.ok(e.odds.every(n=>n>=0&&n<=100),id);
           assert.ok(p.skills[Math.min(e.next,2)],id);

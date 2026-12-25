@@ -47,20 +47,25 @@ const Timeline = (() => {
   function simulate(profile,{seed=1,enemyHits=true,weak=false,random=randomSource(seed),
     damageRandom=randomSource(seed^0xdadababe),spiritRandom=randomSource(seed^0xace123ab),
     dispelEvery=0,dual=true,defense=170000,trace=true,rebirth=0,affection=4,
+    green=120,extraChange=0,extraSpeed=0,extraPower=0,
     maxReceived=false,maxWeakness=false,maxDealt=false}={}) {
     if (!Number.isInteger(seed) || seed<0 || seed>0xffffffff) throw new RangeError('種子必須介於 0～4294967295');
     const {weapon,skills,route,passives,spirit,ult} = profile;
     if (!Number.isInteger(dispelEvery)||dispelEvery<0) throw new RangeError('打消間隔必須是非負整數');
-    const settings={dual,defense,rebirth,affection,maxReceived,maxWeakness,maxDealt};
+    const modifiersInput={green,extraChange,extraSpeed,extraPower};
+    for (const value of Object.values(modifiersInput)) {
+      if (!Number.isFinite(value)||value<0) throw new RangeError('綠技與額外加成必須為非負數');
+    }
+    const settings={dual,defense,rebirth,affection,maxReceived,maxWeakness,maxDealt,...modifiersInput};
     const battle=profile.combat && (typeof module!=='undefined'?require('./battle.js'):Battle)
       .createBattle(profile.combat,{weak,...settings},damageRandom);
     if (!battle && dispelEvery) throw new Error('打消需要啟用傷害模擬');
     const roll = rate => rate>=100 || (rate>0 && random()*100<rate);
     const events = [], counts = {base:0,change:0,super:0,repeat:0,ally:0};
-    const summary = {counts,casts:0,resolutions:0,recharges:0,chain:0,byTurn:Array(TURNS).fill(0)};
-    if (battle) Object.assign(summary,{damage:0,hpDamage:0,damageByTurn:Array(TURNS).fill(0),hits:0,marks:0,limits:0,clears:0,blocks:0});
+    const summary = {counts,casts:0,retaliations:0,resolutions:0,recharges:0,chain:0,byTurn:Array(TURNS).fill(0)};
+    if (battle) Object.assign(summary,{damage:0,retaliationDamage:0,hpDamage:0,damageByTurn:Array(TURNS).fill(0),hits:0,marks:0,limits:0,clears:0,blocks:0});
     if (battle) Object.assign(summary,{ultCasts:0,ultDamage:0,spiritCasts:0,spiritTiers:[0,0,0]});
-    let hitCounter=0,energy=0,points=0;
+    let hitCounter=0,energy=0,points=0,pendingRetaliation=0;
     const record=e=>{if (trace) events.push(e);};
     const spiritRoll=rate=>rate>=100 || (rate>0 && spiritRandom()*100<rate);
     let turn=0, last=0, state=0, stacks=weapon?.initial ?? 0, buffs=[];
@@ -71,7 +76,7 @@ const Timeline = (() => {
     const gauge = () => ct*100/capacity;
     const limitStacks = n => { stacks = Math.max(0,Math.min(weapon.cap,n)); };
     function modifiers() {
-      const out = {speed:1000,change:0,advance:0,turn:0,recharge:[]};
+      const out = {speed:1000+extraSpeed*10,change:extraChange,advance:0,turn:0,recharge:[]};
       const add = (effect,n) => {
         if (!n || turn>effect.until) return;
         if (effect.kind==='recharge') out.recharge.push({source:effect.source,rate:cap(n*effect.value)});
@@ -81,6 +86,17 @@ const Timeline = (() => {
       if (weapon) for (const e of weapon.per) add(e,stacks);
       for (const e of buffs) add(e,1);
       return out;
+    }
+    // Lock the multiplier before the hit changes weapon stacks or dispels buffs.
+    function triggerRetaliation() {
+      const index=buffs.findIndex(b=>b.kind==='retaliation');
+      if (index>=0) return buffs.splice(index,1)[0].value;
+      const rule=profile.retaliation;
+      if (!rule) return 0;
+      if (rule.scale==='spend' && stacks!==weapon.cap) return 0;
+      const rate=rule.rate*(rule.scale==='rate'?stacks:1);
+      const power=rule.power*(rule.scale==='power'?stacks:1);
+      return roll(rate)?power:0;
     }
     function beginTurn(time) {
       turn++;
@@ -96,6 +112,7 @@ const Timeline = (() => {
         if (roll(weapon.turnRate)) limitStacks(stacks+1);
       }
       const beforeHit=stacks;
+      pendingRetaliation=enemyHits?triggerRetaliation():0;
       if (weapon && enemyHits) limitStacks(weapon.spendOnHit && stacks===weapon.cap ? 0 : stacks+weapon.onHit);
       const result=battle?.beginTurn(turn,time,enemyHits,dispelEvery>0 && turn%dispelEvery===0);
       if (result?.cleared) {
@@ -105,7 +122,7 @@ const Timeline = (() => {
       }
       if (result?.blocked) summary.blocks++;
       record({kind:'turn',time,turn,before,after:gauge(),expired,advance,turnCT:current.turn,
-        previous,beforeHit,stacks,enemyHits,speed:modifiers().speed/1000,...result});
+        previous,beforeHit,stacks,enemyHits,retaliation:pendingRetaliation,speed:modifiers().speed/1000,...result});
     }
     function applyEffects(skill,log,added,isSpirit=false) {
       for (const group of skill.effects) {
@@ -131,6 +148,7 @@ const Timeline = (() => {
             limitStacks(stacks+Math.floor(counters[index]/threshold));
             counters[index]%=threshold;
           } else {
+            if (kind==='retaliation') buffs=buffs.filter(b=>b.kind!=='retaliation');
             const buff={kind,value,until:turn+effect.duration-1};
             buffs.push(buff);
             log.buffs.push(buff);
@@ -144,7 +162,7 @@ const Timeline = (() => {
       if (weapon?.healing && skill.heals) limitStacks(weapon.cap);
     }
     function apply(skill,log) {
-      const attack=battle?.strike(skill,log.time,log.chain,stacks);
+      const attack=battle?.strike(skill,log.time,log.chain,stacks,log.retaliation?log.retaliation/100:1);
       applyEffects(skill,log,attack?.added);
       if (!battle) return;
       const counter=profile.combat.counter;
@@ -209,8 +227,10 @@ const Timeline = (() => {
       const chain=chains[profile.chainTier][Math.min(4,number-1)];
       const enhanced=ult?.enhanced && (ult.atLeast?stacks>=ult.required:stacks===ult.required);
       const candidate=enhanced?ult.enhanced:ult?.basic;
-      const useUlt=energy===10 && battle.canUltimate(candidate,time,stacks);
-      const log={kind:useUlt||ct===capacity?'cast':'ally',time,turn,second:time%TURN,number,chain,
+      const retaliation=pendingRetaliation;
+      pendingRetaliation=0;
+      const useUlt=!retaliation && energy===10 && battle.canUltimate(candidate,time,stacks);
+      const log={kind:retaliation||useUlt||ct===capacity?'cast':'ally',time,turn,second:time%TURN,number,chain,retaliation,
         state,before:gauge(),stacks,speed:modifiers().speed/1000};
       if (ult) Object.assign(log,{energyBefore:energy,ultimate:useUlt});
       if (log.kind==='ally') {
@@ -221,6 +241,7 @@ const Timeline = (() => {
       }
       const skill=chargeSlot(log,useUlt?candidate:skills[Math.min(state,2)]);
       summary.casts++;
+      if (retaliation) summary.retaliations++;
       summary.byTurn[turn-1]++;
       if (useUlt) {
         summary.ultCasts++;
@@ -234,7 +255,7 @@ const Timeline = (() => {
       summary.resolutions+=times;
       Object.assign(log,{skill:skill.name,id:skill.id,form:skill.state,resolutions:times,
         buffs:[],charge:0,previous:stacks});
-      if (!useUlt) ct=0;
+      if (!useUlt && !retaliation) ct=0;
       if (battle) Object.assign(log,{attacks:[],damage:0});
       for (let i=0;i<times;i++) apply(skill,log);
       const current=modifiers();
@@ -254,6 +275,7 @@ const Timeline = (() => {
       Object.assign(log,{next,nextForm:nextSkill.state,change:current.change,odds,refill,checks,
         stacks,counters:[...counters],after:gauge(),nextSpeed:current.speed/1000});
       if (useUlt) summary.ultDamage+=log.damage;
+      if (retaliation && battle) summary.retaliationDamage+=log.damage;
       state=next;
       complete(log);
     }

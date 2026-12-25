@@ -25,7 +25,7 @@ const Damage = (() => {
     power, count, extra = 0, bonuses = [], characterFactor = 1, skillFactor = 1,
     crit = 1, next = 1, chain = 1, received = 0, weakness = 0, otherWeakness = 0,
     dealt = 0, directDealt = 1, dealtDown = 0, mark = 1, charges = 0, limit = 1,
-    maxReceived = false, maxWeakness = false, maxDealt = false,
+    maxReceived = false, maxWeakness = false, maxDealt = false, retaliationFactor = 1,
     weapon, markWeapon, element, limitElement, limits, followUps = [], weaponCount = 0, weaponPercent = 0
   }) {
     // attackUp 為一般圖示加成，直接指定更高倍率的能力效果可以突破上限。
@@ -50,7 +50,7 @@ const Damage = (() => {
     function append(kind, n, percent, factor, hitElement, secondWeakness) {
       if (!Number.isInteger(n) || n < 0 || n > 1000) throw new RangeError('請檢查段數');
       const increase = Math.max(0, common + clamp(secondWeakness, -100, 100)) / 100;
-      const normal = base * percent / 100 * characterFactor * factor * crit * next * chain * increase;
+      const normal = base * percent / 100 * characterFactor * factor * crit * next * chain * increase * retaliationFactor;
       for (let i = 0; i < n; i++) {
         let multiplier = 1, effect = '一般';
         if (limits?.[hitElement] > 1 && !consumedLimits.includes(hitElement)) {

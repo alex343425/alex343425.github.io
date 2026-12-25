@@ -8,7 +8,8 @@
     return;
   }
   const params=new URLSearchParams(location.search);
-  const flags=['weak','enemyHits','ult','maxReceived','maxWeakness','maxDealt'];
+  const flags=['weak','enemyHits','ult','maxReceived','maxWeakness','maxDealt','daybreak'];
+  const modifiers=['green','extraChange','extraSpeed','extraPower'];
   const elements={1:'火',2:'水',3:'樹',4:'光',5:'闇',7:'全'};
   const number=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
   const share=(count,total)=>total?number(100*count/total)+'%':'—';
@@ -93,6 +94,7 @@
       ['第 10 百分位',integer(d.p10)],['中位數',integer(d.median)],['第 90 百分位',integer(d.p90)],
       ['最高傷害',integer(highest.damage)+'（種子 '+highest.seed+'）'],
       ['標準差',integer(d.sd)],['平均 ULT 傷害',integer(m.ultDamage)],
+      ['平均反擊次數',number(m.retaliations)],['平均反擊傷害',integer(m.retaliationDamage)],
       ['平均刻印觸發',number(m.marks)],['平均臨界觸發',number(m.limits)],
       ['平均 CT 再充能',number(m.recharges)],['平均被打消',number(m.clears)],['平均抵擋打消',number(m.blocks)],
       ['精靈主動 1／2／3 平均次數',m.spiritTiers.map(number).join('／')]
@@ -230,16 +232,19 @@
     const firstLeader=leaderFor(ids[0]);
     showSpirit(ids.every(id=>leaderFor(id).element===firstLeader.element)?firstLeader:null);
     const id=$('preset').value,level=$('level').value;
+    const daybreak=$('daybreak').checked;
+    $('accessoryNote').textContent=daybreak?'デイブレイク【改】 · 全能力 +15%':
+      role.weapon.replace('劍','剣')+'のタリスマン · 攻擊與攻魔 +40%、BUFF 上限 +20%、無視防禦 40%、受擊時發動リベンジ';
     $('singleLink').href=DamagePicker.link('index.html',id,level,mode,dual);
     if (!$('settings').checkValidity() || !Number.isSafeInteger($('runs').valueAsNumber) ||
         !Number.isSafeInteger($('defense').valueAsNumber)) {
-      notice('請確認場數為正整數，防禦與種子為有效的非負整數。');
+      notice('請確認場數為正整數，防禦與種子為有效的非負整數，加成為非負數。');
       return;
     }
     const url=DamagePicker.link('simulation.html',id,level,mode,dual);
     url.searchParams.set('spiritMode',spiritMode);
     if (spiritMode==='custom') url.searchParams.set('spirit',customId);
-    for (const key of ['runs','seed','dispel','defense','rebirth','affection']) url.searchParams.set(key,$(key).value);
+    for (const key of ['runs','seed','dispel','defense','rebirth','affection',...modifiers]) url.searchParams.set(key,$(key).value);
     for (const key of flags) url.searchParams.set(key,Number($(key).checked));
     if (location.protocol!=='file:') history.replaceState(null,'',url);
     const leaders=ids.map(id=>{
@@ -247,7 +252,8 @@
       return {id,leader,spirit:spiritFor(leader)};
     });
     const job={role,level,skills:data.skills[id],leaders,runs:+$('runs').value,ult:$('ult').checked,
-      settings:{seed:+$('seed').value,enemyHits:$('enemyHits').checked,dual,weak:$('weak').checked,
+      settings:{seed:+$('seed').value,enemyHits:$('enemyHits').checked,dual,daybreak,weak:$('weak').checked,
+        ...Object.fromEntries(modifiers.map(key=>[key,$(key).valueAsNumber])),
         rebirth:+$('rebirth').value,affection:+$('affection').value,
         maxReceived:$('maxReceived').checked,maxWeakness:$('maxWeakness').checked,maxDealt:$('maxDealt').checked,
         defense:+$('defense').value,dispelEvery:+$('dispel').value}};
@@ -301,7 +307,7 @@
     $(key).value=Object.hasOwn(values,requested)?requested:initial;
   }
   for (const key of flags) if (params.has(key)) $(key).checked=params.get(key)==='1';
-  for (const key of ['runs','seed','defense','dispel']) {
+  for (const key of ['runs','seed','defense','dispel',...modifiers]) {
     if (params.has(key)) $(key).value=params.get(key);
     if (!$(key).value||!$(key).validity.valid) $(key).value=$(key).defaultValue??'0';
   }
