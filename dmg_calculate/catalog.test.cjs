@@ -10,6 +10,25 @@ const stage = (id, level = 90) => catalog[id].levels[level];
 const setup = (id, options, level) => Presets.resolve(stage(id,level),options);
 const run = config => Damage.estimate({...config,followUps:Presets.followUps(config)},true);
 
+test('聖誕克蕾雅從網站原文帶入的第三招與手算基準一致', () => {
+  const p = setup(24051);
+  assert.deepEqual(p.stats.slice(0,2),[8709,5000]);
+  assert.deepEqual(p.bonuses,[4000,400,2000]);
+  assert.deepEqual([p.attackUp,p.dealt,p.mark,p.charges],[200,120,55,1]);
+  assert.equal(Math.round(run(p).total),232286771606);
+});
+
+test('聖誕與正月角色依各自的專武條件疊層，進撃不直接增傷', () => {
+  const light = setup(24021);
+  assert.deepEqual([light.passive[0],light.passive[3],light.received,light.dealt,light.directDealt],[880,220,180,0,1]);
+  const tree = setup(24031);
+  assert.deepEqual([tree.limit,tree.defenseCap,tree.weakness,tree.directAttack],[80,56,175,5.5]);
+  const dark = setup(24041);
+  assert.deepEqual([dark.limit,dark.weaponIgnore,dark.bonuses[1]],[80,20,500]);
+  assert.deepEqual([stage(24091).on.stack,setup(24091).passive[3]],[9,270]);
+  assert.deepEqual([stage(24111).on.stack,setup(24111).passive[3]],[1,50]);
+});
+
 test('依隊長技文字與角色屬性篩選，逐階段確認專武與角色固定值不變', () => {
   const leaders = Object.keys(catalog).filter(id=>catalog[id].sources.隊長技.includes('常時全スキル威力12.0倍'));
   assert.deepEqual(leaders,['23561','23581','23611','23751','23961','24011']);
