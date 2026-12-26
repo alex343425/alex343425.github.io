@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>20 回合傷害模擬｜童話前線</title>
-  <link rel="stylesheet" href="style.css?v=8">
-  <link rel="stylesheet" href="simulation.css?v=2">
-  <script defer src="character_data.js"></script>
+  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="simulation.css?v=3">
+  <script defer src="character_data.js?v=2"></script>
   <script defer src="simulation_data.js?v=2"></script>
-  <script defer src="picker.js"></script>
+  <script defer src="picker.js?v=3"></script>
   <script defer src="battle-settings.js"></script>
-  <script defer src="simulation-runner.js"></script>
-  <script defer src="simulation.js"></script>
+  <script defer src="simulation-report.js?v=2"></script>
+  <script defer src="simulation-runner.js?v=3"></script>
+  <script defer src="simulation.js?v=2"></script>
 </head>
 <body>
   <header><div class="wrap">
@@ -27,9 +28,14 @@
   <main class="wrap">
     <div id="catalogStatus" role="status">正在載入角色與精靈資料…</div>
     <div class="finder" hidden id="finder">
-      <label for="find" id="catalogCount">一般限定</label>
-      <input type="search" id="find" placeholder="角色名、ID、屬性或武器" autocomplete="off">
+      <div class="filters">
+        <label>屬性<select id="element"><option value="">全部</option></select></label>
+        <label>武器<select id="weapon"><option value="">全部</option></select></label>
+        <button type="button" id="clear">清除篩選</button>
+      </div>
+      <input type="search" id="find" aria-label="搜尋角色" placeholder="角色名、ID、屬性或武器" autocomplete="off">
       <select id="matches" aria-label="角色搜尋結果" hidden></select>
+      <span id="catalogCount" role="status"></span>
     </div>
     <div id="simulator" hidden>
       <section class="intro">
@@ -104,7 +110,12 @@
               <label><span>予傷區上滿</span><input id="maxDealt" type="checkbox" role="switch"></label>
             </div>
             <p class="note">開啟後全程至少 +100%，予傷超過 +100% 時保留較高值。</p>
-            <h2>戰鬥設定</h2>
+            <div class="leader-row">
+              <h2>戰鬥設定</h2>
+              <label class="turn-choice">模擬回合數
+                <select id="turns"><option value="5">5 回合</option><option value="10">10 回合</option><option value="20" selected>20 回合</option></select>
+              </label>
+            </div>
             <div class="toggles">
               <label>每回合開始受擊<input type="checkbox" id="enemyHits" role="switch" checked></label>
               <label>剋屬目標<input type="checkbox" id="weak" role="switch"></label>
@@ -121,9 +132,9 @@
             <button type="submit" id="run">開始模擬</button>
           </form>
         </div>
-        <section class="results" aria-label="20 回合模擬結果">
+        <section class="results" aria-label="模擬結果">
           <div class="summary">
-            <div class="topline"><span>20 回合平均總傷害</span><span id="runCount"></span></div>
+            <div class="topline"><span id="averageTitle">20 回合平均總傷害</span><span id="runCount"></span></div>
             <div id="total">—</div>
             <div id="exact"></div>
             <div id="compare">
@@ -168,6 +179,27 @@
             <dl id="skillCounts"></dl>
             <p class="note">各型態占本人固有技能的施放比例，含反擊，不含 ULT。極 SC 延續計入超變化。反擊傷害已計入總傷害。</p>
             <dl id="details"></dl>
+          </details>
+          <details class="panel" id="replay" hidden>
+            <summary>單場詳細紀錄</summary>
+            <p class="note">沿用本次模擬的隊長與精靈。更改單場種子只會更新這份紀錄。</p>
+            <div class="replay-controls">
+              <label>單場種子 <input id="replaySeed" type="number" min="0" max="4294967295" step="1" required></label>
+              <button id="firstSeed">第一場</button>
+              <button id="lowestSeed">最低傷害</button>
+              <button id="highestSeed">最高傷害</button>
+              <button id="saveReplay" disabled>下載 TXT</button>
+            </div>
+            <p id="replayStatus" role="status"></p>
+            <div id="replayBody" hidden>
+              <div class="replay-summary">
+                <span>單場總傷害<strong id="replayDamage"></strong></span>
+                <span>本人出手<b id="replayCasts"></b></span>
+                <span>總 HIT<b id="replayHits"></b></span>
+              </div>
+              <details id="replayInfo"><summary>本場設定與統計</summary><div></div></details>
+              <div id="replayTurns"></div>
+            </div>
           </details>
         </section>
       </div>

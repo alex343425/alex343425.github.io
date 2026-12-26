@@ -30,6 +30,12 @@ test('降防先套一般上限，再加上兩種無視，敵防最低為零', ()
   assert.equal(run({...target, weaponIgnore:20}).effectiveDefense, 0);
 });
 
+test('手動追加的能力倍率換算百分點，和圖示加成共用上限',()=>{
+  assert.equal(run({attackUp:200,directAttack:2,attackCap:600}).attackPct,300);
+  assert.equal(run({attackUp:200,directAttack:5.5,attackCap:600}).attackPct,600);
+  assert.equal(run({directAttack:5,attackCap:50,passive:[80]}).attackPct,130);
+});
+
 test('一般予傷與直接倍率取高再扣減傷，各增傷區分開計', () => {
   assert.equal(run({dealt:990}).increase, 2);
   assert.equal(run({directDealt:2.5}).increase, 2.5);

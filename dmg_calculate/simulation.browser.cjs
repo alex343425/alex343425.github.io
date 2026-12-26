@@ -7,7 +7,8 @@ const {pathToFileURL}=require('node:url');
 const {createServer}=require('node:http');
 const {chromium}=require('playwright');
 const catalog=require('./character_data.json');
-const {loadProfile}=require('./simulate.cjs');
+const {loadProfile,describe}=require('./simulate.cjs');
+const {simulate}=require('./timeline.js');
 const {simulateMany}=require('./simulation-stats.js');
 
 const root=path.resolve(__dirname,'..');
@@ -28,7 +29,7 @@ function expected(id,settings,leaders=[null]) {
   return leaders.map(leader=>{
     const spirit=settings.spirit==='recommended'?recommended[catalog[leader??id].element]:settings.spirit;
     const profile=loadProfile(id,settings.level,leader,{...settings,spirit});
-    return {leader,...simulateMany(profile,settings.runs,settings)};
+    return {leaderId:leader,...simulateMany(profile,settings.runs,settings)};
   }).sort((a,b)=>b.mean.damage-a.mean.damage)[0];
 }
 async function main() {
@@ -53,15 +54,17 @@ async function main() {
       })),selector);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
-    async function ready() {
+    async function ready(turns=20) {
       await page.waitForSelector('#rounds:not([hidden]),#notice:not([hidden])',{timeout:30000});
       assert.equal(await el('rounds').isVisible(),true,await el('notice').textContent());
-      assert.equal(await page.locator('#bars button').count(),20);
+      assert.equal(await page.locator('#bars button').count(),turns);
+      assert.equal(await el('turns').inputValue(),String(turns));
+      assert.equal(await el('averageTitle').textContent(),turns+' 回合平均總傷害');
       assert.deepEqual(errors,[]);
     }
     async function compare(id,settings,leaders) {
       const answer=expected(id,settings,leaders);
-      await ready();
+      await ready(settings.turns);
       assert.equal(await el('exact').textContent(),fmt(answer.mean.damage));
       assert.equal(await el('spiritIcon').getAttribute('alt'),answer.spirit.name);
       const {casts,counts,ultCasts}=answer.mean;
@@ -69,7 +72,7 @@ async function main() {
       const statistic=label=>page.locator('#details dt',{hasText:label}).locator('+ dd').textContent();
       assert.equal(await statistic('平均反擊次數'),number(answer.mean.retaliations));
       assert.equal(await statistic('平均反擊傷害'),fmt(answer.mean.retaliationDamage));
-      assert.equal(await page.locator('#casts small').textContent(),'('+number(100*casts/113)+'%)');
+      assert.equal(await page.locator('#casts small').textContent(),'('+number(100*casts/Math.ceil(answer.turns*45/8))+'%)');
       const intrinsic=Math.round((casts-ultCasts)*settings.runs);
       const forms=[counts.base,counts.change,counts.super+counts.repeat].map(n=>{
         const count=Math.round(n*settings.runs);
@@ -80,6 +83,7 @@ async function main() {
       assert.equal(await page.locator('#turnList tr:last-child td:last-child').textContent(),fmt(answer.mean.damage));
       if (leaders) assert.match(await el('leaderName').textContent(),new RegExp(answer.leader));
       console.log(id,answer.leader,settings.runs,fmt(answer.mean.damage));
+      return answer;
     }
     async function viewport(width) {
       await page.setViewportSize({width,height:1100});
@@ -90,6 +94,32 @@ async function main() {
 
     await page.goto(base+'simulation.html');
     await compare(Object.keys(catalog).at(-1),{runs:100});
+    const pajamas=['21661','21651','21641','21631','21621','21611'];
+    const ids=selector=>page.locator(selector).evaluateAll(list=>list.map(option=>option.value));
+    async function checkFilters() {
+      const current=await el('preset').inputValue();
+      await el('element').selectOption('光');
+      await el('weapon').selectOption('短劍');
+      const expectedIds=Object.keys(catalog).reverse().filter(k=>catalog[k].element==='光'&&catalog[k].weapon==='短劍');
+      assert.deepEqual((await ids('#preset optgroup option')).sort(),[...expectedIds].sort());
+      assert.deepEqual(await ids('#matches option:not(:first-child)'),expectedIds);
+      await el('find').fill('パジャマver.');
+      assert.deepEqual(await ids('#matches option:not(:first-child)'),['21631']);
+      assert.equal(await el('preset').inputValue(),current);
+      await el('weapon').selectOption('槍');
+      assert.ok(await el('matches').isDisabled());
+      await el('clear').click();
+      assert.equal(await el('find').inputValue(),'');
+      assert.equal(await page.locator('#preset optgroup option').count(),Object.keys(catalog).length);
+      assert.equal(await el('preset').inputValue(),current);
+    }
+    await checkFilters();
+    assert.deepEqual(await ids('#preset optgroup[label="普池"] option'),pajamas);
+    for (const query of ['普池','パジャマver.']) {
+      await el('find').fill(query);
+      assert.deepEqual(await ids('#matches option:not(:first-child)'),pajamas);
+    }
+    await el('find').fill('');
     const boostIds=['maxReceived','maxWeakness','maxDealt'];
     async function checkDefaults() {
       assert.ok(await el('talisman').isChecked());
@@ -136,6 +166,37 @@ async function main() {
     const settings={weak:true,spirit:81761,runs:5,seed:123,enemyHits:false,dispelEvery:2,ult:false,defense:100000,dual:false,
       rebirth:15,affection:9,daybreak:true,maxReceived:true,maxWeakness:true,maxDealt:true,...bonuses};
     const fire=['23561','24011'];
+    await compare('23091',settings,fire);
+    const short={...settings,turns:5};
+    await el('turns').selectOption('5');
+    const winning=await compare('23091',short,fire);
+    await page.locator('#replay > summary').click();
+    async function checkReplay(seed,answer,opts) {
+      await el('replayBody').waitFor();
+      const p=loadProfile(await el('preset').inputValue(),answer.level,answer.leaderId,opts);
+      const run=simulate(p,{...opts,seed});
+      assert.equal(await el('replaySeed').inputValue(),String(seed));
+      assert.equal(await el('replayDamage').textContent(),fmt(run.summary.damage));
+      assert.equal(await el('exact').textContent(),fmt(answer.mean.damage));
+      assert.equal(await el('seed').inputValue(),String(opts.seed??1));
+      assert.equal(await page.locator('#replayTurns details').count(),opts.turns);
+      assert.deepEqual(await page.locator('#replayTurns summary b').allTextContents(),run.summary.damageByTurn.map(fmt));
+      return describe(run);
+    }
+    const report=await checkReplay(123,winning,short);
+    const download=page.waitForEvent('download');
+    await el('saveReplay').click();
+    const txt=await download;
+    assert.equal(fs.readFileSync(await txt.path(),'utf8').replace(/^\uFEFF/,''),report);
+    await el('replaySeed').fill('124');
+    await checkReplay(124,winning,short);
+    for (const [shortcut,seed] of [['highestSeed',winning.highest.seed],['lowestSeed',winning.lowest.seed],['firstSeed',123]]) {
+      await el(shortcut).click();
+      await checkReplay(seed,winning,short);
+    }
+    for (const width of [1350,390,330]) await viewport(width);
+    await page.locator('#replay > summary').click();
+    await el('turns').selectOption('20');
     await compare('23091',settings,fire);
     for (const width of [1350,900,760,390,330]) await viewport(width);
     await el('leaderChoice').selectOption('24011');
@@ -196,6 +257,7 @@ async function main() {
     await checkDesktopPortraits('#portrait,#leaderIcon',2);
     await el('singleLink').click();
     await el('leaderChoice').waitFor();
+    await checkFilters();
     assert.equal(await el('s5').inputValue(),'600');
     assert.equal(await el('leaderChoice').inputValue(),'24011');
     await checkDesktopPortraits('#portrait,#leaderIcon',2);
@@ -216,6 +278,16 @@ async function main() {
     await compare('24051',{weak:true,runs:42,affection:0,rebirth:11,maxReceived:true,spirit:81781});
     await el('preset').selectOption('21291');
     await compare('21291',{weak:true,runs:42,affection:0,rebirth:11,maxReceived:true,spirit:81781});
+    await el('turns').selectOption('10');
+    await el('preset').selectOption('24051');
+    const ten={weak:true,runs:42,affection:0,rebirth:11,maxReceived:true,spirit:81781,turns:10};
+    const local=await compare('24051',ten);
+    await page.locator('#replay > summary').click();
+    await checkReplay(1,local,ten);
+    await el('replaySeed').fill('0');
+    await checkReplay(0,local,ten);
+    await el('seed').fill('42');
+    await checkReplay(42,await compare('24051',{...ten,seed:42}),{...ten,seed:42});
     const ranking=pathToFileURL(path.join(__dirname,'ranking.html')).href;
     for (const url of [base+'ranking.html',ranking]) {
       await page.goto(url);

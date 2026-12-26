@@ -14,7 +14,7 @@ function exported(name,globalName) {
 }
 const data=exported('simulation_data.js','simulationData');
 
-test('排名涵蓋一般限定所有角色的最高階段及三套配置',()=>{
+test('排名涵蓋全部收錄角色的最高階段及三套配置',()=>{
   const rows=exported('ranking_data.js','damageRanking');
   const {leaderIds}=require('./battle-settings.js');
   assert.deepEqual(rows.map(row=>row.id),Object.keys(catalog));

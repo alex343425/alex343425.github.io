@@ -28,8 +28,8 @@ const Damage = (() => {
     maxReceived = false, maxWeakness = false, maxDealt = false, retaliationFactor = 1,
     weapon, markWeapon, element, limitElement, limits, followUps = [], weaponCount = 0, weaponPercent = 0
   }) {
-    // attackUp 為一般圖示加成，直接指定更高倍率的能力效果可以突破上限。
-    const active = Math.max(Math.min(attackUp, attackCap), (directAttack - 1) * 100);
+    // 技能與精靈的能力倍率已換算進 attackUp。手動追加的倍率也共用圖示上限。
+    const active = Math.min(attackUp + (directAttack * 100 - 100), attackCap);
     const raw = sum(stats);
     const attackPct = sum(passive) + active;
     const attack = raw * (100 + attackPct) / 100;
@@ -80,7 +80,7 @@ const Damage = (() => {
     }
     const total = sum(hits.map(h => h.damage));
     if (!Number.isFinite(total)) throw new RangeError('請檢查輸入數值');
-    return { raw, attackPct, attack, reduction, effectiveDefense, coefficient, base, perHit,
+    return { raw, attackPct, active, attack, reduction, effectiveDefense, coefficient, base, perHit,
       receivedPct, weaknessPct, dealtPct, increase: Math.max(0, common + clamp(otherWeakness, -100, 100)) / 100,
       hits, total, unmarked: sum(hits.map(h => h.normal)), remaining, ready,
       ...(limits ? {consumedLimits} : {}) };

@@ -29,8 +29,8 @@ const groups = [
   ['基礎能力與攻擊加成', [
     ...['角色','武器','飾品','魂','轉生','親愛'].map((v,i) => ['s'+i,v+'固定值']),
     ...['隊長','精靈','魂','武器','綠技','食物','飾品'].map((v,i) => ['p'+i,v+'加成 %',-100]),
-    ['attackUp','圖示加成 %'], ['attackCap','圖示上限 %'], ['directAttack','直接能力倍率',1]
-  ], '依技能選用攻擊力、攻擊魔力或指定能力。食物填隊長效果放大後的數值。'],
+    ['attackUp','圖示加成 %'], ['attackCap','圖示上限 %'], ['directAttack','額外能力倍率',1]
+  ], '圖示加成已包含角色技能的能力倍率。手動追加 2 倍等於再加 100%，合計受圖示上限限制。食物填隊長效果放大後的數值。'],
   ['額外段與屬性追擊', [
     ['weaponCount','專武追加段數',0,100], ['weaponPercent','專武追加每擊占主段 %'],
     ['chancePower','機率段威力 %'], ['chanceCount','已發動段數',0,100], choices('chanceFactor','機率段剋屬',factor),
@@ -360,6 +360,7 @@ function showHits(r,args) {
       (gained && counter.mark ? '下一招可用 '+counter.mark+' 倍刻印 '+counter.charges+' 次。' : '');
   }
   const steps = [
+    ['圖示能力加成', '+' + fmt(r.active) + '%（上限 +' + fmt(args.attackCap) + '%）'],
     ['最終能力值', fmt(r.raw) + ' × ' + fmt(1+r.attackPct/100) + ' = ' + fmt(r.attack)],
     ['有效敵防', fmt(args.defense) + ' × (1 − ' + fmt(r.reduction) + '%) = ' + fmt(r.effectiveDefense)],
     ['基礎傷害', fmt(r.attack) + ' − ' + fmt(r.effectiveDefense) + ' × ' + r.coefficient + ' = ' + fmt(r.base)],

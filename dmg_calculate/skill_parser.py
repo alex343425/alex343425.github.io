@@ -161,7 +161,7 @@ def apply_clause(text, stat, element, weapon, category, success, events, effect)
                 events[key+('ダウン' if down else 'アップ')] += n
     for m in re.finditer(rf'({GROUP})([\d.]+)倍',text):
         if scales(m[1],stat):
-            effect['directAttack'] = max(effect['directAttack'],float(m[2]))
+            effect['attackUp'] += float(m[2]) * 100 - 100
         for key in STATS.split('|')[:-1]:
             if scales(m[1],key):
                 events[key+'アップ'] += 1
@@ -277,7 +277,7 @@ def fixed_effects(text, stat, category, element):
     value, bonus = permanent(text,stat,category)
     return dict(stat=value, bonus=bonus,
                 ignore=first(r'防御力を一時的に(\d+)%減少',text),
-                down=first(r'(?:防御力|全パラメータ)(\d+)%(?:ダウン|減少)',text),
+                down=first(r'(?:防御力|全パラメータ(?:\(HPを除く\))?)(\d+)%(?:ダウン|減少)',text),
                 received=first(r'被ダメージ(\d+)%上昇',text),
                 weakness=first(rf'{element}属性耐性(\d+)%減少',text),
                 dealt=first(r'与ダメージ(\d+)%上昇',text))
@@ -424,7 +424,7 @@ def compile_case(leader, equipment, stats, pair, third, level, success, warnings
         defense=0 if '防御力を0にする' in combined else 170000,
         defenseCap=defense_cap, accessoryIgnore=40, weaponIgnore=wp['ignore']+ls['ignore'],
         defenseDown=effect['defenseDown']+ls['down']+wp['down'],
-        attackCap=attack_cap, attackUp=effect['attackUp'],directAttack=max(1,effect['directAttack']),
+        attackCap=attack_cap, attackUp=effect['attackUp'],
         dealt=effect['dealt']+ls['dealt']+wp['dealt'],
         directDealt=max(effect['directDealt'],first(r'与ダメージ([\d.]+)倍',always,1)),
         received=effect['received']+ls['received']+wp['received'],

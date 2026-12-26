@@ -100,8 +100,81 @@
       ['精靈主動 1／2／3 平均次數',m.spiritTiers.map(number).join('／')]
     ];
     $('details').replaceChildren(...stats.flatMap(([key,value])=>[node('dt',key),node('dd',value)]));
-    if (!m.damage) notice('這組設定下，20 回合內沒有造成傷害。');
+    if (!m.damage) notice('這組設定下，'+result.turns+' 回合內沒有造成傷害。');
   }
+
+  // Replay a single seed with the team that won the full comparison.
+  let replayJob,replayResult,replayTimer;
+  function replayEvent({kind,lines}) {
+    const block=document.createElement('div');
+    block.className='event '+kind;
+    for (const line of lines) {
+      const row=document.createElement('div');
+      const [label,...rest]=line.trimStart().split('　');
+      row.append(node('b',label),' ',rest.join('　'));
+      block.append(row);
+    }
+    return block;
+  }
+  function displayReplay(result) {
+    replayResult=result;
+    const {report,summary,seed}=result;
+    const index=(seed-replayJob.settings.seed)>>>0;
+    $('replayStatus').textContent='種子 '+seed+' · '+(index<replayJob.runs?'第 '+integer(index+1)+' 場':'本次模擬範圍外');
+    $('replayDamage').textContent=integer(summary.damage);
+    $('replayCasts').textContent=summary.casts+' 次';
+    $('replayHits').textContent=integer(summary.hits);
+    $('replayInfo').querySelector('div').textContent=report.header.join('\n');
+    $('replayTurns').replaceChildren(...report.turns.map(({turn,damage,casts,events})=>{
+      const section=document.createElement('details'),title=document.createElement('summary');
+      title.append(node('span','第 '+turn+' 回合'),node('small','出手 '+casts+' 次'),node('b',integer(damage)));
+      section.append(title,...events.map(replayEvent));
+      section.open=turn===1;
+      return section;
+    }));
+    $('replayBody').hidden=false;
+    $('saveReplay').disabled=false;
+  }
+  function replay(delay=0) {
+    if (!replayJob || !$('replay').open) return;
+    const field=$('replaySeed'),seed=field.valueAsNumber;
+    clearTimeout(replayTimer);
+    SimulationRunner.cancel();
+    $('saveReplay').disabled=true;
+    $('replayBody').hidden=true;
+    if (!field.checkValidity()) {
+      $('replayStatus').textContent='請輸入 0 至 4294967295 的整數種子。';
+      return;
+    }
+    if (replayResult?.seed===seed) return displayReplay(replayResult);
+    $('replayStatus').textContent='正在產生單場紀錄…';
+    const job={...replayJob,settings:{...replayJob.settings,seed}};
+    replayTimer=setTimeout(()=>SimulationRunner.run(job,msg=>{
+      if (msg.error) $('replayStatus').textContent='無法產生紀錄。'+msg.error;
+      else displayReplay(msg.results);
+    }),delay);
+  }
+  function setupReplay(job,winner) {
+    replayJob={...job,replay:true,leaders:job.leaders.filter(leader=>leader.id===winner.id)};
+    const {seed,lowest,highest}=winner.result;
+    $('replaySeed').value=seed;
+    for (const [key,value] of [['firstSeed',seed],['lowestSeed',lowest.seed],['highestSeed',highest.seed]]) {
+      $(key).title='種子 '+value;
+      $(key).onclick=()=>{$('replaySeed').value=value;replay();};
+    }
+    $('replay').hidden=false;
+    replay();
+  }
+  $('replay').ontoggle=()=>replay();
+  $('replaySeed').oninput=()=>replay(250);
+  $('saveReplay').onclick=()=>{
+    const file=document.createElement('a');
+    const url=URL.createObjectURL(new Blob(['\uFEFF',SimulationReport.text(replayResult.report)],{type:'text/plain;charset=utf-8'}));
+    file.href=url;
+    file.download=$('preset').value+'-'+replayJob.settings.turns+'回合-種子'+replayResult.seed+'.txt';
+    file.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
 
   let role,leaderIds=[],dual=params.get('dual')!=='0',mode=params.get('leader')||'',timer;
   const leaderName=id=>catalog[id].element+' · '+catalog[id].name;
@@ -193,7 +266,6 @@
       customId=null;
     }
     role=catalog[id];
-    document.title=role.name+'｜20 回合傷害模擬｜童話前線';
     $('preset').value=id;
     DamagePicker.show(role,level);
     leaderIds=BattleSettings.leaderIds(catalog,role,$('level').value);
@@ -217,13 +289,18 @@
   }
   function stop() {
     clearTimeout(timer);
+    clearTimeout(replayTimer);
     SimulationRunner.cancel();
     busy(false);
   }
   function schedule(delay=0) {
     stop();
     notice('');
-    $('rounds').hidden=$('distribution').hidden=true;
+    replayJob=replayResult=null;
+    $('rounds').hidden=$('distribution').hidden=$('replay').hidden=$('replayBody').hidden=true;
+    const turns=+$('turns').value;
+    document.title=role.name+'｜'+turns+' 回合傷害模擬｜童話前線';
+    $('averageTitle').textContent=turns+' 回合平均總傷害';
     $('runCount').textContent=$('exact').textContent='';
     for (const id of ['total','casts','hits','ults','spirits']) $(id).textContent='—';
     for (const button of $('souls').children) pressed(button,Boolean(+button.dataset.dual)===dual);
@@ -244,7 +321,7 @@
     const url=DamagePicker.link('simulation.html',id,level,mode,dual);
     url.searchParams.set('spiritMode',spiritMode);
     if (spiritMode==='custom') url.searchParams.set('spirit',customId);
-    for (const key of ['runs','seed','dispel','defense','rebirth','affection',...modifiers]) url.searchParams.set(key,$(key).value);
+    for (const key of ['turns','runs','seed','dispel','defense','rebirth','affection',...modifiers]) url.searchParams.set(key,$(key).value);
     for (const key of flags) url.searchParams.set(key,Number($(key).checked));
     if (location.protocol!=='file:') history.replaceState(null,'',url);
     const leaders=ids.map(id=>{
@@ -252,7 +329,7 @@
       return {id,leader,spirit:spiritFor(leader)};
     });
     const job={role,level,skills:data.skills[id],leaders,runs:+$('runs').value,ult:$('ult').checked,
-      settings:{seed:+$('seed').value,enemyHits:$('enemyHits').checked,dual,daybreak,weak:$('weak').checked,
+      settings:{turns,seed:+$('seed').value,enemyHits:$('enemyHits').checked,dual,daybreak,weak:$('weak').checked,
         ...Object.fromEntries(modifiers.map(key=>[key,$(key).valueAsNumber])),
         rebirth:+$('rebirth').value,affection:+$('affection').value,
         maxReceived:$('maxReceived').checked,maxWeakness:$('maxWeakness').checked,maxDealt:$('maxDealt').checked,
@@ -268,6 +345,7 @@
       showLeader(ids,results);
       showSpirit(leaderFor(results[0].id));
       display(results[0].result);
+      setupReplay(job,results[0]);
     }),delay);
   }
 
@@ -307,6 +385,7 @@
     $(key).value=Object.hasOwn(values,requested)?requested:initial;
   }
   for (const key of flags) if (params.has(key)) $(key).checked=params.get(key)==='1';
+  if (['5','10','20'].includes(params.get('turns'))) $('turns').value=params.get('turns');
   for (const key of ['runs','seed','defense','dispel',...modifiers]) {
     if (params.has(key)) $(key).value=params.get(key);
     if (!$(key).value||!$(key).validity.valid) $(key).value=$(key).defaultValue??'0';

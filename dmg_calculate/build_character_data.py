@@ -27,10 +27,15 @@ def master(name):
         return json.load(res)
 
 
+def included(row):
+    category = row.get('sp_sort_for_search')
+    return category == 4 or (category == 1 and 'パジャマver.' in row.get('skill_char', ''))
+
+
 def characters():
     rows = read(SITE / 'data.json')
     keys = {r['img_name'].split('.')[0] for r in rows
-            if r.get('sp_sort_for_search') == 4 and r.get('img_name')}
+            if r.get('img_name') and included(r)}
     return {k: read(SITE / 'charjson' / (k + '.json')) for k in sorted(keys, key=int)}
 
 
@@ -93,6 +98,8 @@ def build(chars):
         if k not in stats:
             raise ValueError(f'{k} missing from character_stats.json. Run with --refresh.')
         entry = compile_character(char, stats[k], leaders)
+        if char['skill'][0]['sp_sort_for_search'] == 1:
+            entry['pool'] = '普池'
         entry['icon'] = icon(k)
         data[k] = entry
         for code, detail in entry['warnings'].items():

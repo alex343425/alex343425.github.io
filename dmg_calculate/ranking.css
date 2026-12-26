@@ -10,10 +10,7 @@ h2{font-size:24px}
 .configs [aria-pressed=true]{background:#134f40;border-color:#134f40;color:white}
 .configs [aria-pressed=true] b{color:#ffdf9e}
 .configs [aria-pressed=true] small{color:#dcece4}
-.filters{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:17px}
-.filters label{font-weight:600;display:flex;gap:8px;align-items:center}
-.filters select{font-size:14px;font-weight:400;min-width:108px}
-#clear{font-size:14px;color:var(--green)}
+.filters{padding-bottom:17px}
 #count{margin-left:auto;color:var(--soft);font-size:14px}
 .columns{display:grid;grid-template-columns:60px minmax(0,1fr) 116px minmax(210px,26%) 16px;align-items:center;gap:12px;padding:10px 12px}
 .heading{font-size:13px;color:var(--soft);background:#eef3ed;border-radius:6px}
@@ -50,8 +47,7 @@ li:nth-child(-n+3) .rank{background:#faedcf;border-radius:50%;width:34px;line-he
   .configs{gap:6px;margin-bottom:12px}
   .configs button{padding:10px;align-content:start}
   .configs span{font-size:14px}
-  .filters{gap:8px;padding:0 4px 12px}
-  .filters select{min-width:0;padding:6px}
+  .filters{padding:0 4px 12px}
 }
 @media(max-width:540px){
   main.wrap{padding-top:14px}
@@ -59,9 +55,7 @@ li:nth-child(-n+3) .rank{background:#faedcf;border-radius:50%;width:34px;line-he
   .conditions{font-size:13px;margin-bottom:12px}
   .configs{grid-template-columns:1fr}
   .configs button{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:8px}
-  .configs span,.configs small,.configs b,.filters label,#clear,#count{font-size:12px}
-  .filters label{gap:3px}
-  .filters select,#clear{font-size:12px;padding:5px 3px}
+  .configs span,.configs small,.configs b,#count{font-size:12px}
   .columns{grid-template-columns:28px minmax(0,1fr) 10px;gap:3px 7px}
   .heading span:nth-child(4){display:none}
   .heading span:nth-child(2):after{content:" ／ 平均總傷害"}

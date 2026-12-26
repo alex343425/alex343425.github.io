@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>單技能傷害計算器｜童話前線</title>
-  <link rel="stylesheet" href="style.css?v=8">
-  <script defer src="damage.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=9">
+  <script defer src="damage.js?v=3"></script>
   <script defer src="presets.js?v=5"></script>
-  <script defer src="picker.js"></script>
-  <script defer src="app.js?v=6"></script>
+  <script defer src="picker.js?v=3"></script>
+  <script defer src="app.js?v=7"></script>
 </head>
 <body>
   <header><div class="wrap">
@@ -22,11 +22,16 @@
     <button id="reset">重設條件</button>
   </div></header>
   <main class="wrap">
-    <div id="catalogStatus" role="status">正在載入一般限定角色…</div>
+    <div id="catalogStatus" role="status">正在載入角色資料…</div>
     <div class="finder" hidden id="finder">
-      <label for="find" id="catalogCount">一般限定</label>
-      <input type="search" id="find" placeholder="角色名、ID、屬性或武器" autocomplete="off">
+      <div class="filters">
+        <label>屬性<select id="element"><option value="">全部</option></select></label>
+        <label>武器<select id="weapon"><option value="">全部</option></select></label>
+        <button type="button" id="clear">清除篩選</button>
+      </div>
+      <input type="search" id="find" aria-label="搜尋角色" placeholder="角色名、ID、屬性或武器" autocomplete="off">
       <select id="matches" aria-label="角色搜尋結果" hidden></select>
+      <span id="catalogCount" role="status"></span>
     </div>
     <section class="intro">
       <img id="portrait" width="140" height="70" alt="" hidden>

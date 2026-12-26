@@ -5,8 +5,25 @@ body{margin:0;background:#f3f5f0;color:var(--ink);font:15px/1.55 "Segoe UI","Mic
 #finder,.options,#ranges>div{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 #finder{padding-top:18px;color:var(--soft);font-size:14px}
 #catalogStatus{margin-top:15px;color:var(--red)}
-#find{width:240px}
-#matches{max-width:100%}
+#find{flex:1 1 210px}
+#matches{max-width:100%;flex:1 1 215px}
+#catalogCount{margin-left:auto}
+.filters{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:var(--ink);font-size:15px}
+.filters label{font-weight:600;display:flex;gap:8px;align-items:center}
+.filters select{font-size:14px;font-weight:400;min-width:108px}
+#clear{font-size:14px;color:var(--green)}
+@media(max-width:760px){
+  .filters{gap:8px}
+  .filters select{min-width:0;padding:6px}
+  #finder .filters{width:100%}
+  #finder .filters label,#finder .filters select{flex:1}
+  #finder .filters label{white-space:nowrap}
+}
+@media(max-width:540px){
+  .filters label{gap:3px;font-size:12px}
+  .filters select,#clear{font-size:12px;padding:5px 3px}
+  #catalogCount{font-size:12px}
+}
 #portrait,#leaderIcon{flex:none;object-fit:contain;border-radius:6px}
 .intro>div{min-width:0}
 .character-choice{flex:1}

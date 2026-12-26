@@ -24,19 +24,13 @@
     button.onclick=()=>{current=i;render();};
     $('configs').append(button);
   }
-  for (const key of ['element','weapon']) {
-    const values=key==='element'?['火','水','樹','光','闇','全']:[...new Set(data.map(r=>r.weapon))];
-    for (const value of values) $(key).add(new Option(value==='全'?'全屬性角色':value,value));
-    if (values.includes(params.get(key))) $(key).value=params.get(key);
-    $(key).onchange=render;
-  }
-  $('clear').onclick=()=>{$('element').value=$('weapon').value='';render();};
+  DamagePicker.filters(data,render,params);
   function render() {
     const element=$('element').value,weapon=$('weapon').value;
     const hash=new URLSearchParams({config:current+1,element,weapon});
     history.replaceState(null,'','#'+hash);
     Array.from($('configs').children).forEach((button,i)=>button.setAttribute('aria-pressed',i===current));
-    const results=data.filter(r=>(!element||r.element===element)&&(!weapon||r.weapon===weapon))
+    const results=data.filter(DamagePicker.matchesFilters)
       .sort((a,b)=>b.damage[current]-a.damage[current]||a.id-b.id);
     $('count').textContent=results.length+' / '+data.length+' 名';
     $('empty').hidden=!!results.length;

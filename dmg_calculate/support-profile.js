@@ -115,7 +115,7 @@ function compileSpirit(profile,role,leader,selection) {
       }
       for (const e of out) {
         if (piece.includes('次回被ダメージ') && e.key==='received') {e.uses=1;e.life=null;}
-        if (piece.includes('二回まで') && e.key==='directAttack') {e.uses=2;e.life=null;}
+        if (piece.includes('二回まで') && e.key==='attackUp') {e.uses=2;e.life=null;}
       }
       return out;
     }},p.category,'spirit');

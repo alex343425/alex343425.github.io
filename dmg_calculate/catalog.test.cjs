@@ -23,7 +23,9 @@ test('聖誕與正月角色依各自的專武條件疊層，進撃不直接增�
   const light = setup(24021);
   assert.deepEqual([light.passive[0],light.passive[3],light.received,light.dealt,light.directDealt],[880,220,180,0,1]);
   const tree = setup(24031);
-  assert.deepEqual([tree.limit,tree.defenseCap,tree.weakness,tree.directAttack],[80,56,175,5.5]);
+  assert.deepEqual([tree.limit,tree.defenseCap,tree.weakness,tree.attackUp],[80,56,175,450]);
+  // ミカティ的全パラメータアップ +20% 與熾天使的全パラメータ1.5倍 +50%。
+  assert.equal(setup(15521).attackUp,70);
   const dark = setup(24041);
   assert.deepEqual([dark.limit,dark.weaponIgnore,dark.bonuses[1]],[80,20,500]);
   assert.deepEqual([stage(24091).on.stack,setup(24091).passive[3]],[9,270]);
@@ -138,7 +140,7 @@ test('技能與隊長技搜尋只在角色視窗提供對應角色與階段的�
   for (const rows of [require('../data.json'),require('../data_leader_wep.json')]) {
     const linked = new Set();
     for (const row of rows) {
-      if (row.sp_sort_for_search!==4) {
+      if (!catalog[row.img_name?.split('.')[0]]) {
         assert.equal(window.damageLink(row),'');
         continue;
       }
@@ -241,8 +243,9 @@ test('40 HIT 觸發只在整招結束後生效，先逐一求傷害，再依實�
   assert.equal(setup(22821,{priorHits:39}).bonuses[1],0);
 });
 
-test('一般限定與網站角色、限突、圖示、離線資料一致', () => {
-  const rows = require('../data.json').filter(r=>r.sp_sort_for_search===4 && r.img_name);
+test('一般限定與普池睡衣角色的名單、限突、圖示、離線資料一致', () => {
+  const rows = require('../data.json').filter(r=>r.img_name &&
+    (r.sp_sort_for_search===4 || (r.sp_sort_for_search===1 && r.skill_char.includes('パジャマver.'))));
   const ids = new Set(rows.map(r=>r.img_name.split('.')[0]));
   assert.deepEqual(new Set(Object.keys(catalog)),ids);
   const limit = new Set(rows.filter(r=>r.skill_state==='限突').map(r=>r.img_name.split('.')[0]));
@@ -253,6 +256,26 @@ test('一般限定與網站角色、限突、圖示、離線資料一致', () =>
     assert.equal(catalog[id].icon.split('.')[0],id);
     assert.ok(fs.existsSync(path.join(__dirname,'../img',catalog[id].icon)));
   }
+});
+
+test('普池睡衣六人的技能階段、依存能力與專武每層效果', () => {
+  const cases=[
+    [21611,'攻撃力'],[21621,'攻撃魔力'],[21631,'攻撃魔力'],
+    [21641,'すばやさ'],[21651,'攻撃力'],[21661,'攻撃魔力']
+  ];
+  for (const [id,stat] of cases) {
+    assert.equal(catalog[id].pool,'普池');
+    for (const [level,power] of [[90,8440],[100,8940]]) {
+      const s=stage(id,level);
+      assert.deepEqual([s.main.stat,s.main.power,s.on.cap],[stat,power,5]);
+    }
+  }
+  assert.equal(setup(21611,{stacks:1}).bonuses[1],400);
+  assert.equal(setup(21621,{stacks:1}).dealt,20);
+  assert.equal(stage(21631,100).on.per.down,15);
+  assert.equal(setup(21641,{stacks:1}).passive[3],250);
+  assert.equal(setup(21651,{},100).power,8940+4720);
+  assert.equal(setup(21661,{},100).passive[3],80);
 });
 
 test('逐角色逐階段核對依存能力、機率切換、專武層數及兩種魂配置', () => {

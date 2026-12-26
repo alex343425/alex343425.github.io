@@ -102,7 +102,7 @@ function createBattle(profile,{weak=false,dual=true,defense=170000,rebirth=0,aff
     // Replace the two fixed stat slots without changing the shared character preset.
     const stats=[...c.stats.slice(0,4),rules.轉生[rebirth],rules.親愛[affection]];
     const config={...c,stats,chain,defense,maxReceived,maxWeakness,maxDealt,retaliationFactor,
-      attackUp:sum('attackUp'),directAttack:best('directAttack',1),
+      attackUp:sum('attackUp'),
       directDealt:best('directDealt',c.directDealt),crit:best('crit',p.critByTurn[turn-1]),
       next:best('next',c.next),extra:0,weaponIgnore:c.weaponIgnore+sum('uncapped')};
     for (const key of ['dealt','received','weakness','defenseDown']) config[key]+=sum(key);

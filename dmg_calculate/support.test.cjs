@@ -13,6 +13,31 @@ const casts=r=>events(r,'cast');
 const ults=r=>casts(r).filter(e=>e.ultimate);
 const slots=r=>r.events.filter(e=>e.kind==='cast'||e.kind==='ally');
 
+test('短場次保留相同種子的前段事件與最後一回合結算，排名預設仍是 20 回合',()=>{
+  const {sections,text}=require('./simulation-report.js');
+  const {settings,presets}=require('./battle-settings.js');
+  const p=select(23451);
+  const options={seed:123,enemyHits:false,dispelEvery:2};
+  const full=simulate(p,options);
+  for (const [turns,count] of [[5,29],[10,57],[20,113]]) {
+    const run=simulate(p,{...options,turns});
+    assert.equal(slots(run).length,count);
+    assert.deepEqual(run.events,full.events.filter(e=>e.turn<=turns));
+    assert.equal(run.events.at(-1).time,turns*45);
+    assert.deepEqual(run.summary.damageByTurn,full.summary.damageByTurn.slice(0,turns));
+    const report=sections(run);
+    assert.deepEqual(report.turns.map(t=>t.damage),run.summary.damageByTurn);
+    assert.equal(text(report),describe(run));
+    assert.ok(describe(run).includes(turns+' 回合共 '+count+' 次出手'));
+    const avg=simulateMany(p,3,{...options,turns});
+    assert.equal(avg.mean.byTurn.length,turns);
+    assert.equal(avg.mean.damageByTurn.length,turns);
+    assert.ok(describe(avg).includes('3 場 × '+turns+' 回合'));
+  }
+  for (const turns of [0,6,21,NaN]) assert.throws(()=>simulate(p,{turns}),/回合數/);
+  for (const preset of presets) assert.equal(simulate(p,settings(preset)).turns,20);
+});
+
 test('預設ロゼッタ，每 5 個時點即放，隊友補位也充能，精靈只加連鎖',()=>{
   const p=select(24051);
   const r=simulate(p);
@@ -27,8 +52,47 @@ test('預設ロゼッタ，每 5 個時點即放，隊友補位也充能，精�
   assert.equal(slots(r)[5].number,7);
   assert.ok(events(r,'ally').every(e=>e.pointsGain===1));
   assert.equal(r.summary.hits,7*r.summary.casts);
-  assert.deepEqual(e.added.slice(0,2).map(x=>[x.key,x.value,x.until]),[['directAttack',2,3],['dealt',15,2]]);
+  assert.deepEqual(e.added.slice(0,2).map(x=>[x.key,x.value,x.until]),[['attackUp',100,3],['dealt',15,2]]);
   assert.equal(e.buffs[0].value,30);
+});
+test('ロゼッタ三階主動加算攻擊或攻魔，重複施放各自到期且可被打消',()=>{
+  const {createBattle}=require('./battle.js');
+  const effects=p=>p.spirit.active.flatMap(s=>s.effects.flatMap(g=>g.combatEffects)).filter(e=>e.key==='attackUp');
+  for (const id of [24051,21621]) {
+    const p=select(id);
+    const [first,second,third]=effects(p);
+    assert.deepEqual([first.value,second.value,third.value],[100,200,300]);
+    const b=createBattle(p.combat,{},()=>0);
+    const turn=(n,dispel=false)=>b.beginTurn(n,(n-1)*45,false,dispel);
+    const cast=time=>b.strike(p.skills[0],time,1,0);
+    turn(1);
+    b.grant({key:'attackUp',value:200,life:3},16);
+    b.grant(first,32);
+    assert.equal(cast(40).active,300);
+    turn(2);
+    b.grant(first,72);
+    assert.equal(cast(80).active,400);
+    turn(3);
+    b.grant(third,112);
+    const capped=cast(120);
+    assert.equal(capped.input.attackUp,700);
+    assert.equal(capped.active,p.combat.base.attackCap);
+    turn(4);
+    assert.equal(cast(136).active,400);
+    turn(5,true);
+    assert.equal(cast(184).active,0);
+  }
+  assert.deepEqual(effects(select(21641)),[]); // 速度依存
+  assert.deepEqual(effects(select(23091,81761)).map(e=>e.value),[400,500,600]);
+});
+test('角色專屬能力 5.5 倍可疊兩次，與精靈圖示合計後取上限',()=>{
+  const r=simulate(select(24031),{seed:1});
+  const hit=t=>casts(r).find(e=>e.time===t).attacks[0];
+  assert.equal(hit(16).active,450);
+  assert.equal(hit(40).active,550);
+  assert.equal(hit(64).input.attackUp,450+100+450);
+  assert.equal(hit(64).active,670);
+  assert.match(describe(r),/圖示能力 \+670%（累計 \+1000%，上限 \+670%）/);
 });
 test('依隊長篩選，編隊能力替換 80%，食物和能力上限相加，限定武器才獲額外加成',()=>{
   assert.throws(()=>select(24051,81761),/屬性/);

@@ -120,16 +120,16 @@ test('レグルス全武器種與隨機刻印皆可用，弱點臨界留給弱�
 });
 test('三回合能力、兩回合專屬與增傷按施放回合到期，次回效果未用前保留',()=>{
   const {b,turn,strike}=fixture();
-  for (const [key,value,life] of [['attackUp',200,3],['directAttack',5,2],['bonus',2000,2],
+  for (const [key,value,life] of [['attackUp',200,3],['attackUp',400,2],['bonus',2000,2],
       ['dealt',60,2],['directDealt',3,2],['received',40,2],['weakness',45,2],['next',9,null]])
     b.grant({key,value,life},40);
   turn(2);
   const x=strike(48);
   assert.deepEqual([x.dealtPct,x.receivedPct,x.weaknessPct,x.input.next,x.perHit],[200,40,45,9,6100]);
-  assert.equal(x.attackPct,880+80+75+120+45+40+400);
+  assert.equal(x.attackPct,880+80+75+120+45+40+600);
   turn(3);
   const y=strike(96);
-  assert.deepEqual([y.input.attackUp,y.input.directAttack,y.dealtPct,y.receivedPct,y.weaknessPct,y.input.next,y.perHit],[200,1,0,0,0,1,4100]);
+  assert.deepEqual([y.input.attackUp,y.dealtPct,y.receivedPct,y.weaknessPct,y.input.next,y.perHit],[200,0,0,0,1,4100]);
   b.grant({key:'next',value:10,life:null},96);
   turn(4);
   turn(10);
@@ -244,7 +244,7 @@ test('同種子可重現，各回合與整場傷害保留精度，輸出才四�
   assert.throws(()=>simulate(p,{dispelEvery:-1}));
   assert.throws(()=>simulate(p,{defense:NaN}));
 });
-test('所有一般限定、開放等級與專門隊長跑完 20 回合，每個形態皆有正確的主段',()=>{
+test('所有收錄角色、開放等級與專門隊長跑完 20 回合，每個形態皆有正確的主段',()=>{
   for (const [id,role] of Object.entries(catalog)) for (const [level,s] of Object.entries(role.levels)) {
     for (const leader of [null,...Object.keys(s.leaders??{})]) {
       const p=loadProfile(id,level,leader);

@@ -66,7 +66,7 @@ function effectsFor(t,duration,enemy,ctx) {
     const group=attr[1].split('&'), all=group.includes('全パラメータ');
     const down=attr[7]==='ダウン';
     if (attr[6]==='倍') {
-      if (!enemy && (all || group.includes(stat))) self('directAttack',Number(attr[5]));
+      if (!enemy && (all || group.includes(stat))) self('attackUp',Number(attr[5])*100-100);
     } else if (down ? all || group.includes('防御力') : !enemy && (all || group.includes(stat))) {
       const amount=Number(attr[5]??rules.能力[attr[4]??'一般']);
       (down?target:self)(down?'defenseDown':'attackUp',amount*Number(attr[2]??1),duration);

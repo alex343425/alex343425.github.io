@@ -2,7 +2,7 @@
 
 const Timeline = (() => {
   const chains = (typeof module !== 'undefined' ? require('./damage.js') : Damage).chains;
-  const TURN = 45, SLOT = 8, TURNS = 20;
+  const TURN = 45, SLOT = 8;
   const cap = n => Math.max(0,Math.min(100,n));
 
   function randomSource(seed) {
@@ -44,11 +44,12 @@ const Timeline = (() => {
     return 0;
   }
 
-  function simulate(profile,{seed=1,enemyHits=true,weak=false,random=randomSource(seed),
+  function simulate(profile,{turns=20,seed=1,enemyHits=true,weak=false,random=randomSource(seed),
     damageRandom=randomSource(seed^0xdadababe),spiritRandom=randomSource(seed^0xace123ab),
     dispelEvery=0,dual=true,defense=170000,trace=true,rebirth=0,affection=4,
     green=120,extraChange=0,extraSpeed=0,extraPower=0,
     maxReceived=false,maxWeakness=false,maxDealt=false}={}) {
+    if (![5,10,20].includes(turns)) throw new RangeError('模擬回合數必須為 5、10 或 20');
     if (!Number.isInteger(seed) || seed<0 || seed>0xffffffff) throw new RangeError('種子必須介於 0～4294967295');
     const {weapon,skills,route,passives,spirit,ult} = profile;
     if (!Number.isInteger(dispelEvery)||dispelEvery<0) throw new RangeError('打消間隔必須是非負整數');
@@ -62,8 +63,8 @@ const Timeline = (() => {
     if (!battle && dispelEvery) throw new Error('打消需要啟用傷害模擬');
     const roll = rate => rate>=100 || (rate>0 && random()*100<rate);
     const events = [], counts = {base:0,change:0,super:0,repeat:0,ally:0};
-    const summary = {counts,casts:0,retaliations:0,resolutions:0,recharges:0,chain:0,byTurn:Array(TURNS).fill(0)};
-    if (battle) Object.assign(summary,{damage:0,retaliationDamage:0,hpDamage:0,damageByTurn:Array(TURNS).fill(0),hits:0,marks:0,limits:0,clears:0,blocks:0});
+    const summary = {counts,casts:0,retaliations:0,resolutions:0,recharges:0,chain:0,byTurn:Array(turns).fill(0)};
+    if (battle) Object.assign(summary,{damage:0,retaliationDamage:0,hpDamage:0,damageByTurn:Array(turns).fill(0),hits:0,marks:0,limits:0,clears:0,blocks:0});
     if (battle) Object.assign(summary,{ultCasts:0,ultDamage:0,spiritCasts:0,spiritTiers:[0,0,0]});
     let hitCounter=0,energy=0,points=0,pendingRetaliation=0;
     const record=e=>{if (trace) events.push(e);};
@@ -289,16 +290,16 @@ const Timeline = (() => {
     }
     // The slot clock never restarts at a turn boundary. Integrate at both kinds of event.
     let boundary=0,action=0;
-    while (Math.min(boundary,action)<TURN*TURNS) {
+    while (Math.min(boundary,action)<TURN*turns) {
       const time=Math.min(boundary,action);
       ct=Math.min(capacity,ct+(time-last)*modifiers().speed);
       last=time;
       if (time===boundary) {endTurn(time);beginTurn(time);boundary+=TURN;}
       if (time===action) {slot(time);action+=SLOT;}
     }
-    endTurn(TURNS*TURN);
+    endTurn(turns*TURN);
     if (battle) summary.damage=summary.damageByTurn.reduce((a,b)=>a+b,0);
-    return {name:profile.name,level:profile.level,leader:profile.leader,route,seed,enemyHits,weak,
+    return {name:profile.name,level:profile.level,leader:profile.leader,route,turns,seed,enemyHits,weak,
       ...(spirit?{spirit:{id:spirit.id,name:spirit.name,element:spirit.element,formation:spirit.formation}}:{}),
       ...(ult?{ultimate:ult.basic.name}:{}),
       ...(battle ? {dispelEvery,...settings,accessory:profile.combat.accessory} : {}),
