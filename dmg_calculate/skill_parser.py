@@ -309,6 +309,38 @@ def third_skill(base, key):
     return base[key]
 
 
+def third_multiplier(always, texts, pair, category, warnings):
+    # The second cast spends at most one of the opening cast's icons.
+    pattern = r'([全攻撃魔法力補助特殊&]*)スキル(?:威力)?([\d.]+)倍'
+    def icons(text):
+        text = re.sub(r'(^|で|:|・)全スキル威力',r'\1次回全スキル威力',text)
+        return {(key or '全',float(value)) for key,value in re.findall('次回'+pattern,text)}
+
+    def applies(key, kind):
+        return key == '補助' if kind == '補助' else relevant(key,kind)
+
+    def permanent(kind):
+        fixed = [float(v) for k,v in re.findall('常時'+pattern,always) if applies(k,kind)]
+        if kind == '補助':
+            fixed.extend(float(v) for v in re.findall(r'(?<!次回)補助スキル威力([\d.]+)倍',always))
+        return max([1]+fixed)
+
+    pending = icons(texts[0])
+    second = TYPES[pair[1]['skill_type'][0]]
+    candidates = [item for item in pending if applies(item[0],second)]
+    if candidates and attack_parts(pair[1]):
+        used = max(candidates,key=lambda item:(item[1],item[0]!='全'))
+        if used[1] > permanent(second):
+            pending.remove(used)
+    added = icons(texts[1])
+    pending.update(added)
+    valid = [v for k,v in pending if applies(k,category)]
+    fixed = permanent(category)
+    if added and not valid and fixed == 1 and category != '補助':
+        warnings['次回技能種類不同'] = str(sorted(added))
+    return max([fixed]+valid)
+
+
 def compile_case(leader, equipment, stats, pair, third, level, success, warnings):
     opening, change = pair
     parts = attack_parts(third)
@@ -361,15 +393,7 @@ def compile_case(leader, equipment, stats, pair, third, level, success, warnings
         per['next'] = float(step[2])
     elif re.search('スキル威力[0-9.]+倍|ずつ上昇',modifier):
         warnings['特殊每層效果未計'] = modifier[:75]
-    # Previous first cast's next-skill multiplier is spent by the second attack.
-    if category == '補助':
-        nexts = re.findall(r'(補助)スキル威力([\d.]+)倍',main_weapon)
-        nexts += re.findall(r'次回(補助)スキル威力([\d.]+)倍',self_texts[1])
-    else:
-        nexts = re.findall(r'(?:次回|常時)([全攻撃魔法力補助特殊]*)スキル(?:威力)?([\d.]+)倍',always+'、'+self_texts[1])
-    valid = [float(x) for k,x in nexts if relevant(k,category)]
-    if nexts and not valid:
-        warnings['次回技能種類不同'] = str(nexts)
+    next_power = third_multiplier(always,self_texts,pair,category,warnings)
     chain = re.search('チェインダメージ倍率が?(超大幅|大幅)?上昇',leader)
     chain_tier = {None:1,'大幅':2,'超大幅':3}[chain[1]] if chain else 0
     mark = MARK.search(texts[1])
@@ -420,7 +444,7 @@ def compile_case(leader, equipment, stats, pair, third, level, success, warnings
         bonuses=[ls['bonus'],wp['bonus'],power_bonus(combined)],
         type=part['type'],power=part['power'],count=part['count'],extra=continuous(active),
         crit=best_crit(active),critRolls=crit_rolls(active),
-        next=max([1]+valid),chain=[1.3,1.6,1.8,2][chain_tier],
+        next=next_power,chain=[1.3,1.6,1.8,2][chain_tier],
         defense=0 if '防御力を0にする' in combined else 170000,
         defenseCap=defense_cap, accessoryIgnore=40, weaponIgnore=wp['ignore']+ls['ignore'],
         defenseDown=effect['defenseDown']+ls['down']+wp['down'],

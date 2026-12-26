@@ -18,15 +18,21 @@ function effectList(effects) {
   }
   return Array.from(counts,([name,n])=>name+(n>1?' ×'+n:'')).join('、');
 }
+function nextText(icon) {
+  const labels={全:'全技能',攻撃:'攻擊',特殊:'特殊',攻撃魔法:'攻擊魔法',補助:'補助',魔法:'魔法',
+    '攻撃&特殊':'攻擊／特殊',攻撃特殊:'攻擊／特殊'};
+  return (labels[icon.scope]??icon.scope)+' ×'+fmt(icon.value);
+}
 function effectText(e) {
   const {key,value:v,until}=e;
+  if (key==='next') return '次回'+nextText(e);
   if (key==='mark') return '刻印 ×'+v.factor+'（'+v.charges+' 回）';
   if (key==='limit') return v.element+'臨界 ×'+v.factor;
   if (key==='triple') return e.name+(e.count>=3?'發動，餘':'累積')+e.left+' 層';
   if (key==='barrier') return '打消屏障 '+v+' 回';
   if (key==='twenty') return '二十双撃（至本回合末）';
   let amount=key==='extra'?' +'+(v[0]===v[1]?v[0]:v.join('～'))+' HIT':' +'+fmt(v)+'%';
-  if (['directDealt','next','crit'].includes(key)) amount=' ×'+v;
+  if (['directDealt','crit'].includes(key)) amount=' ×'+v;
   if (['protect','呪い','麻痺'].includes(key)) amount='';
   return (e.element??'')+(effectNames[key]??key)+amount+(until==null?'':'（至 T'+until+' 末）');
 }
@@ -145,12 +151,14 @@ function sections(run,summaryOnly=false) {
     for (const a of e.attacks??[]) {
       const boosts=a.hits.flatMap((h,i)=>h.effect==='一般'?[]:['第 '+(i+1)+' 擊'+h.effect+' ×'+h.multiplier]);
       lines.push('　　傷害 '+damage(a.total)+'　'+a.hits.length+' HIT'+
-        (a.input?'　能力 '+fmt(a.attack)+'　每擊威力 '+fmt(a.perHit)+'%　暴擊 ×'+fmt(a.input.crit)+'　技能 ×'+fmt(a.input.next):'')+
+        (a.input?'　能力 '+fmt(a.attack)+'　每擊威力 '+fmt(a.perHit)+'%　暴擊 ×'+fmt(a.input.crit)+'　技能 ×'+fmt(a.input.next)+
+          (a.consumedNext?'（消耗'+nextText(a.consumedNext)+' 圖示）':a.input.next>1?'（常駐）':''):'')+
         (boosts.length?'　'+boosts.join('、'):'')+(a.hpDamage?'　含 HP 比例傷害 '+damage(a.hpDamage):''));
       if (a.input) lines.push('　　出手前　圖示能力 +'+fmt(a.active)+'%（累計 +'+fmt(a.input.attackUp)+'%，上限 +'+fmt(a.input.attackCap)+'%）'+
         '　有效敵防 '+fmt(a.effectiveDefense)+'　被傷 +'+fmt(a.receivedPct)+
         '%　屬弱 +'+fmt(a.weaknessPct)+'%　予傷 +'+fmt(a.dealtPct)+'%');
       if (a.added.length) lines.push('　　施放後　'+a.added.map(effectText).join('、'));
+      if (a.after.next?.length) lines.push('　　持有次回圖示　'+a.after.next.map(nextText).join('、'));
       const pending=targetText(a.after);
       if (pending) lines.push('　　敵方保留　'+pending);
     }

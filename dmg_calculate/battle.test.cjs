@@ -137,6 +137,60 @@ test('三回合能力、兩回合專屬與增傷按施放回合到期，次回�
   assert.deepEqual([z.input.attackUp,z.input.next],[0,10]);
 });
 
+test('次回圖示按倍率逐一消耗，同倍率專用優先，重複賦予不累積',()=>{
+  const p=loadProfile('24051');
+  const icon=text=>p.combat.effects(text,3,false).find(e=>e.key==='next');
+  const all=icon('全スキル威力7.0倍'), attack=icon('次回攻撃スキル威力7.0倍');
+  const high=icon('次回攻撃スキル威力10.0倍');
+  for (const pair of [[all,attack],[attack,all]]) {
+    const {b,strike,turn}=fixture();
+    const added=[];
+    for (const effect of [...pair,high,...pair,high]) b.grant(effect,0,added);
+    assert.equal(added.length,3);
+    const first=strike(8);
+    assert.equal(first.input.next,10);
+    turn(4);
+    const second=strike(136),third=strike(144);
+    assert.deepEqual([second.input.next,second.consumedNext.scope],[7,'攻撃']);
+    assert.deepEqual([third.input.next,third.consumedNext.scope],[7,'全']);
+    assert.equal(strike(152).input.next,1);
+  }
+});
+
+test('常駐含專武層數，同倍率不消耗圖示，層數變低後仍可使用',()=>{
+  const p=loadProfile('22961');
+  const b=createBattle(p.combat,{},()=>0);
+  b.beginTurn(1,0,false,false);
+  b.grant({key:'next',value:10,scope:'特殊'},0);
+  b.grant({key:'next',value:7,scope:'全'},0);
+  const hit=stacks=>b.strike(p.skills[0],8,1,stacks);
+  assert.equal(hit(5).consumedNext,null);
+  assert.equal(hit(4).consumedNext.value,10);
+  assert.equal(hit(4).consumedNext,null);
+  assert.equal(hit(3).consumedNext.value,7);
+  assert.equal(hit(3).input.next,6);
+  const leader=loadProfile('24051',90,'23581');
+  const withLeader=createBattle(leader.combat,{},()=>0);
+  withLeader.beginTurn(1,0,false,false);
+  for (const value of [10,12]) withLeader.grant({key:'next',value,scope:'攻撃'},0);
+  const a=withLeader.strike(leader.skills[0],0,1,0);
+  assert.deepEqual([a.input.next,a.consumedNext],[12,null]);
+  assert.deepEqual(withLeader.beginTurn(2,45,false,true).removed.filter(e=>e.key==='next').map(e=>e.value),[10,12]);
+});
+
+test('正逆位保留異色次回，粉技排除全技能，ULT 查詢不消耗圖示',()=>{
+  const p=loadProfile('23291');
+  const b=createBattle(p.combat,{},()=>0);
+  b.beginTurn(1,0,false,false);
+  b.grant(mark(10,1),0);
+  b.grant({key:'next',scope:'全',value:10},0);
+  assert.equal(b.canUltimate(p.skills[0],0,0),false);
+  assert.equal(b.canUltimate(p.skills[1],0,0),true);
+  b.grant({key:'next',scope:'補助',value:7},0);
+  b.grant({key:'next',scope:'攻撃魔法',value:7},0);
+  assert.deepEqual([0,1,0,1].map((n,i)=>b.strike(p.skills[n],i*8,1,0).input.next),[7,10,1,7]);
+});
+
 test('打消只清掉我方圖示，保留專武、常駐、敵方效果及兩回合リベンジ',()=>{
   const {b,turn,strike}=fixture();
   b.grant({key:'next',value:10,life:null},0);

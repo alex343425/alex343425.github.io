@@ -200,6 +200,18 @@ test('精靈效果在固有變化判定後生效，不消耗角色刻印和次�
   assert.equal(z[5].attacks[0].hits[0].effect,'刻印');
   assert.equal(z[5].attacks[0].input.next,9);
 });
+test('エミリー使用攻魔 ×10 後，キズメット的全技能 ×7 保留到下一次出手',()=>{
+  const r=simulate(select(23021,81791),{seed:1,turns:5});
+  const attacks=casts(r).map(e=>e.attacks[0]);
+  const i=attacks.findIndex(a=>a.consumedNext?.value===10 && a.after.next.some(e=>e.value===7));
+  assert.ok(i>=0);
+  assert.equal(attacks[i].consumedNext.scope,'攻撃魔法');
+  const use=attacks.findIndex(a=>a.consumedNext?.value===7);
+  assert.ok(use>i);
+  assert.equal(attacks[use].consumedNext.scope,'全');
+  assert.match(describe(r),/持有次回圖示　全技能 ×7/);
+});
+
 test('ULT 只算本人每次出手，滿能量、有效倍率及刻印或成熟臨界均需滿足',()=>{
   for(const id of [21001,23411,23091,23421,22241]) {
     const r=simulate(select(id),{weak:true});

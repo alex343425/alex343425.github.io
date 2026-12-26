@@ -2,6 +2,7 @@
 const Battle=(()=>{
 const damageMath=typeof module!=='undefined'?require('./damage.js'):Damage;
 const presetMath=typeof module!=='undefined'?require('./presets.js'):Presets;
+const {appliesMultiplier}=typeof module!=='undefined'?require('./combat-profile.js'):CombatProfile;
 const rules=typeof module!=='undefined'?require('./effect_dictionary.json'):self.simulationData.rules;
 
 function createBattle(profile,{weak=false,dual=true,defense=170000,rebirth=0,affection=4,green=120,extraPower=0,
@@ -15,10 +16,24 @@ function createBattle(profile,{weak=false,dual=true,defense=170000,rebirth=0,aff
   const roll=rate=>rate>=100 || (rate>0 && random()*100<rate);
   const draw=(lo,hi)=>lo===hi ? lo : lo+Math.floor(random()*(hi-lo+1));
   let category=p.category;
-  const matches=b=>(!b.category || b.category===category) && (!b.element || b.element===p.element);
+  const matches=(b,type=category)=>(!b.category || b.category===type) && (!b.element || b.element===p.element);
   const sum=key=>buffs.reduce((total,b)=>total+(b.key===key&&matches(b)?b.value:0),0);
   const best=(key,base)=>buffs.reduce((top,b)=>b.key===key&&matches(b)?Math.max(top,b.value):top,base);
   const snapshot=()=>({mark:mark&&{...mark},limits:[...limits.values()],triples:{...triples},barrier});
+  const profileFor=skill=>profile.alternate && skill.category===profile.alternate.category ? profile.alternate : profile;
+
+  // A tie belongs to the permanent source, then a restricted icon, then all skills.
+  function chooseNext(current,stacks) {
+    let value=Math.max(current.base.next,stacks*(current.per.next??0)),icon=null;
+    for (const b of buffs) {
+      if (b.key!=='next' || b.value<value || !matches(b,current.category) || !appliesMultiplier(b.scope,current.category)) continue;
+      if (b.value>value || (icon?.scope==='全' && b.scope!=='全')) {
+        value=b.value;
+        icon=b;
+      }
+    }
+    return {value,icon};
+  }
 
   function grant(effect,time,added=[]) {
     const {key,enemy=false,life,range,permanent=false}=effect;
@@ -44,6 +59,10 @@ function createBattle(profile,{weak=false,dual=true,defense=170000,rebirth=0,aff
       return;
     } else {
       const b={key,value,enemy,permanent,until:life==null?null:turn+life-1};
+      if (key==='next') {
+        b.scope=effect.scope??effect.category??'全';
+        if (buffs.some(old=>old.key==='next' && old.scope===b.scope && old.value===value)) return;
+      }
       if (effect.category) b.category=effect.category;
       if (effect.element) b.element=effect.element;
       if (effect.uses) b.uses=effect.uses;
@@ -82,12 +101,13 @@ function createBattle(profile,{weak=false,dual=true,defense=170000,rebirth=0,aff
   }
 
   function canUltimate(skill,time,stacks) {
+    const p=profileFor(skill);
     if (!p.base || !skill.attack.length) return false;
     const ready=mark || skill.attack.some(a=>limits.get(a.element)?.readyAt<=time);
-    return !!ready && Math.max(best('next',p.base.next),stacks*(p.per.next??0))>1;
+    return !!ready && chooseNext(p,stacks).value>1;
   }
   function strike(skill,time,chain,stacks,retaliationFactor=1) {
-    const p=profile.alternate && skill.category===profile.alternate.category ? profile.alternate : profile;
+    const p=profileFor(skill);
     category=p.category;
     const before=snapshot(), [main,...others]=skill.attack;
     if (!main || !p.base) return {before,hits:[],total:0,added:[]};
@@ -99,12 +119,13 @@ function createBattle(profile,{weak=false,dual=true,defense=170000,rebirth=0,aff
       else bonus+=delta;
     }
     const c=p.base;
+    const next=chooseNext(p,stacks);
     // Replace the two fixed stat slots without changing the shared character preset.
     const stats=[...c.stats.slice(0,4),rules.轉生[rebirth],rules.親愛[affection]];
     const config={...c,stats,chain,defense,maxReceived,maxWeakness,maxDealt,retaliationFactor,
       attackUp:sum('attackUp'),
       directDealt:best('directDealt',c.directDealt),crit:best('crit',p.critByTurn[turn-1]),
-      next:best('next',c.next),extra:0,weaponIgnore:c.weaponIgnore+sum('uncapped')};
+      next:next.value,extra:0,weaponIgnore:c.weaponIgnore+sum('uncapped')};
     for (const key of ['dealt','received','weakness','defenseDown']) config[key]+=sum(key);
     const input=presetMath.resolve({on:{config,cap:p.cap,per:p.per}},{dual,stacks});
     input.passive[4]=green;
@@ -143,15 +164,16 @@ function createBattle(profile,{weak=false,dual=true,defense=170000,rebirth=0,aff
     result.total+=result.hpDamage;
     for (const key of result.consumedLimits) limits.delete(key);
     mark=result.remaining?{...mark,charges:result.remaining}:null;
-    buffs=buffs.filter(b=>!matches(b) || b.key!=='next' && b.uses!==1)
+    buffs=buffs.filter(b=>b!==next.icon && (!matches(b) || b.uses!==1))
       .map(b=>b.uses && matches(b)?{...b,uses:b.uses-1}:b);
-    return {...result,input,before,added:[]};
+    return {...result,input,before,consumedNext:next.icon,added:[]};
   }
   function finish(attack,time,stacks) {
     for (const entry of p.onSkill) {
       if (roll(entry.rate*(entry.perStack?stacks:1))) grant(entry.effect,time,attack.added);
     }
     attack.after=snapshot();
+    attack.after.next=buffs.filter(b=>b.key==='next');
   }
   return {beginTurn,grant,strike,finish,roll,canUltimate};
 }

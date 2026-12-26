@@ -24,9 +24,13 @@ function relevant(key,category) {
   return !key || key==='全' || key.replace(/^全/,'').replace('攻撃魔力','攻撃魔法')
     .replace('補助魔法','補助').replace('魔法攻撃','攻撃魔法').split(/[・&]/).includes(category);
 }
+function appliesMultiplier(scope,category) {
+  return category==='補助' ? scope==='補助' : relevant(scope,category);
+}
 function multiplier(text,category,kind) {
   const m=text.match(/(次回|常時)([全攻撃魔法力補助特殊&]*)スキル(?:威力)?([\d.]+)倍/);
-  return m && m[1]===kind && (category==='補助' ? m[2]==='補助' : relevant(m[2],category)) ? Number(m[3]) : 1;
+  if (!m || m[1]!==kind || !appliesMultiplier(m[2],category) || Number(m[3])<=1) return null;
+  return {key:'next',value:Number(m[3]),scope:m[2]||'全',life:null};
 }
 function parts(row) {
   const text=clean(row.description).split('<br>')[0].replace(/\(無属性の敵には[^)]+\)/g,'')
@@ -46,9 +50,9 @@ function effectsFor(t,duration,enemy,ctx) {
   const result=[];
   const self=(key,value,life=duration)=>result.push({key,value,life});
   const target=(key,value,life)=>result.push({key,value,life,enemy:true});
-  const next=multiplier(t.replace(/で全スキル威力/,'で次回全スキル威力'),category,'次回');
+  const next=multiplier(t.replace(/(^|で|:)全スキル威力/,'$1次回全スキル威力'),category,'次回');
   const damageLife=Number(t.match(/(\d+)ターンの間/)?.[1]??2);
-  if (next>1) self('next',next,null);
+  if (next) result.push(next);
   if (t.includes('二十双撃')) self('twenty',1,1);
   if (t.includes('ディスペルバリア')) {
     const n=t.match(/ディスペルバリア(?:&ドレインバリア)?\((\d+)回\)/);
@@ -158,7 +162,7 @@ function compileBattle(role,level,leader,leaderId,char,{daybreak=false,alternate
       else protection=Math.max(protection,until);
     }
     const next=multiplier(piece,category,'次回');
-    if(next>1) onTurn.push({effect:{key:'next',value:next,life:null},rate:chance(piece),once:!turn});
+    if(next) onTurn.push({effect:next,rate:chance(piece),once:!turn});
     permanent.push({text:piece,until});
   }
   for (const piece of tail.split('・')) {
@@ -193,7 +197,7 @@ function compileBattle(role,level,leader,leaderId,char,{daybreak=false,alternate
     defenseDown:number(/(?:防御力|全パラメータ)(\d+)%(?:ダウン|減少)/),
     received:number(/被ダメージ(\d+)%上昇/),weakness:number(new RegExp(element+'属性耐性(\\d+)%減少')),
     dealt:number(/与ダメージ(\d+)%上昇/),directDealt:number(/与ダメージ([\d.]+)倍/,1),
-    critRolls:c.critRolls, next:Math.max(1,...permanent.map(p=>multiplier(p.text,category,'常時')),
+    critRolls:c.critRolls, next:Math.max(1,...permanent.map(p=>multiplier(p.text,category,'常時')?.value??1),
       category==='補助'?Number(wp.match(/補助スキル威力([\d.]+)倍/)?.[1]??1):1)
   };
   // 正逆位必定交替。各形態的常駐威力、傷害類型和下一次可用的倍率可能不同。
@@ -210,6 +214,6 @@ function compileBattle(role,level,leader,leaderId,char,{daybreak=false,alternate
   }
   return out;
 }
-return {compileBattle,relevant,continuous,effectsFor};
+return {compileBattle,relevant,appliesMultiplier,continuous,effectsFor};
 })();
 if (typeof module!=='undefined') module.exports=CombatProfile;
