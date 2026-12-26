@@ -593,11 +593,12 @@ const WEP_MAP = { 1: '劍', 2: '斧', 3: '槍', 4: '本', 5: '杖', 6: '短', 7:
 const RANK_SCORE = { 'S3': 8, 'SS': 7, 'S': 6, 'A': 5, 'B': 4 };
 
 // Fixed Leader IDs
-const FIXED_LEADER_IDS = [20001, 20381, 20751, 21141, 22351, 23271];
+const FIXED_LEADER_IDS = [20001, 20381, 20751, 21141, 22351, 23271, 24091];
 const FRIEND_MODE_PAIRS = [
     { l: 20001, f: 20001 }, { l: 20381, f: 20381 }, { l: 20751, f: 20751 },
     { l: 21141, f: 21141 }, { l: 22351, f: 22351 }, { l: 22351, f: 20751 },
-    { l: 23271, f: 23271 }, { l: 23271, f: 20751 }
+    { l: 23271, f: 23271 }, { l: 23271, f: 20751 }, { l: 23271, f: 24091 },
+    { l: 24091, f: 24091 }, { l: 24091, f: 20751 }, { l: 24091, f: 23271 }
 ];
 
 function parsePassives() {
@@ -1425,28 +1426,26 @@ async function calculateBestTeam() {
             }
         }
 
-        let currentMaxLS = -1;
+        // 固定隊長已排在首位。自動選擇時一併比較同屬精靈的加成。
         let bestLeaderIdx = 0;
-
-        if (isFixedLeaderMode) {
-            bestLeaderIdx = 0;
-            currentMaxLS = memberData[0].char.ls;
-        } else {
+        if (!isFixedLeaderMode) {
+            let bestLeaderScore = -1;
             for (let i = 0; i < memberData.length; i++) {
-                if (memberData[i].char.isCustom && memberData.length > 1) continue;
-
-                if (memberData[i].char.ls > currentMaxLS) {
-                    currentMaxLS = memberData[i].char.ls;
+                const candidate = memberData[i].char;
+                if (candidate.isCustom) continue;
+                const score = candidate.ls + (userSpirits[candidate.a]?.score ?? 0);
+                if (score > bestLeaderScore) {
+                    bestLeaderScore = score;
                     bestLeaderIdx = i;
                 }
             }
         }
-        
-        const leaderAttr = memberData[bestLeaderIdx].char.a;
-        const activeSpirit = userSpirits[leaderAttr];
+
+        const leader = memberData[bestLeaderIdx].char;
+        const activeSpirit = userSpirits[leader.a];
         const spiritScore = activeSpirit ? activeSpirit.score : 0;
         
-        const totalScore = totalWep + assignedPassivesScore + friendPassiveScore + currentMaxLS + spiritScore;
+        const totalScore = totalWep + assignedPassivesScore + friendPassiveScore + leader.ls + spiritScore;
         
         if (totalScore > maxScore) {
             maxScore = totalScore;
@@ -1454,7 +1453,7 @@ async function calculateBestTeam() {
                 members: memberData,
                 friendMember: friendDetails,
                 leaderIdx: bestLeaderIdx,
-                lsScore: currentMaxLS,
+                lsScore: leader.ls,
                 wepScore: totalWep,
                 passiveScore: assignedPassivesScore + friendPassiveScore,
                 spiritScore: spiritScore,

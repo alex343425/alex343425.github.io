@@ -337,7 +337,9 @@ const characters = [
   { "name": "(限)ティアマトXmas2024ver.", "id": 22371, "a": 5, "wc": 8, "sc1": 0, "sc2": 0, "sc3": 8, "ls1": 900, "ls2": 900, "wep1": 350, "wep2": 350 },
   { "name": "(合)アンネリーゼ", "id": 23031, "a": 5, "wc": 8, "sc1": 0, "sc2": 0, "sc3": 8, "ls1": 600, "ls2": 600, "wep1": 35, "wep2": 35 },
   { "name": "(合)アンネリーゼ(分析モードver.)", "id": 23041, "a": 4, "wc": 8, "sc1": 0, "sc2": 0, "sc3": 8, "ls1": 600, "ls2": 600, "wep1": 35, "wep2": 35 },
-  { "name": "(限)雨依正月2026ver.", "id": 23261, "a": 3, "wc": 3, "sc1": 0, "sc2": 0, "sc3": 8, "ls1": 1050, "ls2": 1050, "wep1": 500, "wep2": 500 }  
+  { "name": "(限)雨依正月2026ver.", "id": 23261, "a": 3, "wc": 3, "sc1": 0, "sc2": 0, "sc3": 8, "ls1": 1050, "ls2": 1050, "wep1": 500, "wep2": 500 },
+  { "name": "(限)アグラオニケ正月2027ver.", "id": 24111, "a": 3, "wc": 4, "sc1": 0, "sc2": 0, "sc3": 8, "ls1": 1100, "ls2": 1100, "wep1": 600, "wep2": 600,
+    "exclusiveAcc": { "id": 21747, "name": "祝魔女のかんざし", "score": 100 } }
 ];
 
 const passives = [
@@ -372,6 +374,7 @@ const passives = [
 ];
 
 const spirits = [
+  {"id": 81851, "name": "人間ちゃん", "a": 4, "score": 10},
   {"id": 80251, "name": "なぎ", "a": 3, "score": 30},
   {"id": 80281, "name": "ジュー", "a": 4, "score": 30},
   {"id": 80351, "name": "ヨーロチカ", "a": 1, "score": 30},
@@ -438,7 +441,7 @@ const accessories = [
   {"id": 21337, "name": "火永劫之牙W", "score": 425},
   {"id": 21533, "name": "メイドエプロン", "score": 250},
   {"id": 21599, "name": "背伸びしたベレー", "score": 300},
-  {"id": 21673, "name": "ナインオープナー", "score": 800}  
+  {"id": 21673, "name": "ナインオープナー", "score": 800}
 ];
 const STAGE_DATA = [
     { name: "主線第二部Hard<br>13-15以後任意(無boss動畫)", cost: "18AP", baseExp: 2170, note: "無活動自動周回練級時的選擇<br>可以看關卡小圖示判斷怪物種類，刷打倒怪物的成就" },
@@ -521,7 +524,7 @@ function renderSpiritSelectors() {
     const attrNames = { 1: "火", 2: "水", 3: "樹", 4: "光", 5: "闇" };
     
     for(let i=1; i<=5; i++) {
-        const filtered = spirits.filter(s => s.a === i);
+        const filtered = spirits.filter(s => s.a === i).sort((a, b) => b.score - a.score);
         const groupDiv = document.createElement('div');
         groupDiv.innerHTML = `<h4 style="margin: 5px 0;">屬性 ${i} (${attrNames[i]})</h4>`;
         
@@ -674,17 +677,31 @@ function getAvailableSkills() {
 
 function getAvailableAccs() {
     const inputs = document.querySelectorAll('.acc-input');
-    let pool = [];
+    const general = [];
     inputs.forEach(inp => {
         const count = parseInt(inp.value) || 0;
+        if (count <= 0) return;
         const id = parseInt(inp.dataset.id);
         const acc = accessories.find(a => a.id === id);
-        for(let i=0; i<count; i++) {
-            pool.push(acc);
-        }
+        for (let i = 0; i < Math.min(count, 5); i++) general.push(acc);
     });
-    pool.sort((a,b) => b.score - a.score); 
-    return pool;
+    general.sort((a, b) => b.score - a.score);
+    return general;
+}
+
+function assignAccessories(team, general) {
+    // 預設持有本人的專屬飾品。一般飾品先填空位，再替換加成較低的專屬飾品。
+    const members = team.filter(m => !m.isFriend);
+    for (const m of team) {
+        m.assignedAcc = m.isFriend ? FRIEND_ACC : m.exclusiveAcc ?? null;
+    }
+    const score = m => m.assignedAcc?.score ?? 0;
+    members.sort((a, b) => score(a) - score(b));
+    for (let i = 0; i < members.length && i < general.length; i++) {
+        if (general[i].score <= score(members[i])) break;
+        members[i].assignedAcc = general[i];
+    }
+    return team.reduce((sum, m) => sum + score(m), 0);
 }
 
 function* combinations(array, n) {
@@ -788,24 +805,7 @@ async function calculateBestTeam() {
 
         if (useFriend) passiveScore += FRIEND_PASSIVE_SCORE;
         
-        let accScore = 0;
-        let currentAccIndex = 0;
-        
-        fullTeam.forEach(member => {
-            if (member.isFriend) {
-                member.assignedAcc = FRIEND_ACC;
-                accScore += FRIEND_ACC.score;
-            } else {
-                if (currentAccIndex < accPool.length) {
-                    const acc = accPool[currentAccIndex];
-                    member.assignedAcc = acc;
-                    accScore += acc.score;
-                    currentAccIndex++;
-                } else {
-                    member.assignedAcc = null;
-                }
-            }
-        });
+        const accScore = assignAccessories(fullTeam, accPool);
 
         let totalWep = 0;
         fullTeam.forEach(c => {
@@ -896,8 +896,9 @@ async function calculateBestTeam() {
             let accHtml = "";
             if (m.assignedAcc) {
                 accHtml = `
-                    <img src="./acc_icon/${m.assignedAcc.id}.png" class="icon-40">
+                    <img src="./acc_icon/${m.assignedAcc.id}.png" class="icon-40" alt="${m.assignedAcc.name}" title="${m.assignedAcc.name}">
                     <span class="res-acc-text">${m.assignedAcc.score}%</span>
+                    ${m.assignedAcc === m.exclusiveAcc ? '<small>專屬</small>' : ''}
                 `;
             } else {
                 accHtml = `<span style="color:#ccc;">-</span>`;
