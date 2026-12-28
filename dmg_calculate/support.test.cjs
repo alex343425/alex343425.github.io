@@ -89,9 +89,9 @@ test('角色專屬能力 5.5 倍可疊兩次，與精靈圖示合計後取上限
   const r=simulate(select(24031),{seed:1});
   const hit=t=>casts(r).find(e=>e.time===t).attacks[0];
   assert.equal(hit(16).active,450);
-  assert.equal(hit(40).active,550);
-  assert.equal(hit(64).input.attackUp,450+100+450);
-  assert.equal(hit(64).active,670);
+  assert.equal(hit(48).active,550);
+  assert.equal(hit(56).input.attackUp,450+100+450);
+  assert.equal(hit(56).active,670);
   assert.match(describe(r),/圖示能力 \+670%（累計 \+1000%，上限 \+670%）/);
 });
 test('依隊長篩選，編隊能力替換 80%，食物和能力上限相加，限定武器才獲額外加成',()=>{

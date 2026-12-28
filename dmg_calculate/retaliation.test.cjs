@@ -63,7 +63,7 @@ test('反擊保留 CT 且可由本招回復、SC 或專武充滿，下一招採�
     let n=0;
     const r=simulate(p,{random:()=>++n===2?0.25:0.99});
     const a=at(r,48);
-    assert.deepEqual([a.state,a.retaliation,a.before,a.after],[1,450,20,100],kind);
+    assert.deepEqual([a.state,a.retaliation,a.before,a.after],[1,450,50,100],kind);
     assert.equal(at(r,56).state,kind==='sc'?2:0);
   }
 });

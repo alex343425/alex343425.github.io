@@ -236,6 +236,8 @@ const Timeline = (() => {
       if (ult) Object.assign(log,{energyBefore:energy,ultimate:useUlt});
       if (log.kind==='ally') {
         counts.ally++;
+        addCT(10);
+        log.after=gauge();
         chargeSlot(log);
         complete(log);
         return;

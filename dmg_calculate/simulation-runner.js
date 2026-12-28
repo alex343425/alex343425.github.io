@@ -4,7 +4,7 @@
 // iterator, yielding to the browser between batches because workers cannot load file: URLs.
 const SimulationRunner=(()=>{
   const dependencies=['damage.js?v=3','presets.js','timing-profile.js','combat-profile.js?v=3',
-    'support-profile.js?v=2','battle.js?v=3','timeline.js?v=2','simulation-stats.js'];
+    'support-profile.js?v=2','battle.js?v=3','timeline.js?v=3','simulation-stats.js'];
   const local=typeof document!=='undefined';
   function* execute(job) {
     const {role,level,skills,leaders,settings,runs,ult}=job;
@@ -33,7 +33,7 @@ const SimulationRunner=(()=>{
       try {
         self.simulationData=data.shared;
         importScripts(...dependencies);
-        if (data.job.replay) importScripts('simulation-report.js?v=3');
+        if (data.job.replay) importScripts('simulation-report.js?v=4');
         const iterator=execute(data.job);
         for (let step=iterator.next();;step=iterator.next()) {
           if (step.done) {postMessage({results:step.value});break;}
@@ -78,7 +78,7 @@ const SimulationRunner=(()=>{
     }
     if (location.protocol==='file:' || !window.Worker) return fallback();
     try {
-      worker=new Worker('simulation-runner.js?v=4');
+      worker=new Worker('simulation-runner.js?v=5');
       worker.onerror=event=>{
         if (ticket!==generation) return;
         event.preventDefault();

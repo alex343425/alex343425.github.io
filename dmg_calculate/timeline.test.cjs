@@ -38,9 +38,17 @@ test('CT 速度加算，不足時由隊友補位，8 及 16 秒邊界不多等�
   assert.equal(r.summary.casts,57);
   assert.deepEqual(slots(r).slice(0,3).map(e=>e.kind),['cast','ally','cast']);
   assert.equal(slots(r)[2].chain,2);
-  for (const [ct,casts] of [[8,113],[9,57],[16,57],[17,38],[24,38],[32,29],[40,23]])
+  for (const [ct,casts] of [[8,113],[9,57],[16,57],[17,57],[18,38],[24,38],[30,38],[32,29],[40,29]])
     assert.equal(simulate(mock(ct)).summary.casts,casts);
   assert.equal(simulate(mock(18,[rate('speed',1000),rate('speed',250)])).summary.casts,113);
+});
+
+test('每次補位回復最大 CT 的 10%，滿槽仍等到下個出手時點',()=>{
+  const run=simulate(mock(40));
+  assert.deepEqual(events(run,'ally').slice(0,3).map(e=>[e.before,e.after]),[[20,30],[50,60],[80,90]]);
+  assert.equal(events(simulate(mock(8.5)),'ally')[0].after,100);
+  assert.equal(casts(simulate(mock(8.5)))[1].time,16);
+  assert.ok(describe(run).includes('隊友補位(回復10%CT)'));
 });
 
 test('回合中途速度過期保留已回復進度，進撃封頂並能縮短間隔',()=>{
@@ -50,14 +58,14 @@ test('回合中途速度過期保留已回復進度，進撃封頂並能縮短�
   const cross=simulate(mock(40,[rate('speed',1000,1)]));
   // Last cast at 24. 21 seconds at double speed.
   assert.equal(slots(cross)[6].before,100);
-  const mixed=simulate(mock(20,[rate('speed',250,1)]));
-  assert.equal(slots(mixed)[6].before,(13*1.25+3)/20*100);
+  const mixed=simulate(mock(22,[rate('speed',250,1)]));
+  assert.equal(slots(mixed)[6].before,(13*1.25+3+2.2)*100/22);
   const p=mock(40,[rate('advance',70),rate('advance',50)]);
   const turns=events(simulate(p),'turn');
   assert.equal(turns[1].advance,100);
-  assert.equal(turns[1].before,12.5);
+  assert.equal(turns[1].before,42.5);
   assert.equal(turns[1].after,100);
-  assert.deepEqual(casts(simulate(p)).slice(0,3).map(e=>e.time),[0,40,48]);
+  assert.deepEqual(casts(simulate(p)).slice(0,3).map(e=>e.time),[0,32,48]);
 });
 
 test('同名 CT 加速疊加無上限，專屬兩回合，一般三回合',()=>{
@@ -99,7 +107,7 @@ test('SC、超 SC、超 SC 改、極 SC、正逆位路徑及強制充能',()=>{
   }
   const b=casts(simulate(mock(30,[],'extreme'),{random:fixed(0)}));
   assert.deepEqual(b.slice(0,4).map(e=>e.state),[0,2,3,0]);
-  assert.deepEqual(b.slice(0,4).map(e=>e.time),[0,32,40,72]);
+  assert.deepEqual(b.slice(0,4).map(e=>e.time),[0,24,32,56]);
   assert.equal(b[2].refill,false);
   assert.deepEqual(casts(simulate(loadProfile('23981'))).slice(0,4).map(e=>e.state),[0,1,0,1]);
 });

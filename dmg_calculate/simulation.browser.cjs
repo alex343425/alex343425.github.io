@@ -143,7 +143,7 @@ async function main() {
     await el('runs').fill('1000');
     await compare('23091',{weak:true,spirit:81761,runs:1000});
     await page.locator('#distribution summary').click();
-    assert.equal(await page.locator('#skillCounts dd').first().innerText().then(t=>t.startsWith('24.38 次')),true);
+    assert.equal(await page.locator('#skillCounts dd').first().innerText().then(t=>t.startsWith('33.12 次')),true);
     await page.locator('#bars button').first().click();
     assert.match(await el('focusRow').textContent(),/第 1 回合/);
     await el('showTable').click();
@@ -180,6 +180,7 @@ async function main() {
       assert.equal(await el('exact').textContent(),fmt(answer.mean.damage));
       assert.equal(await el('seed').inputValue(),String(opts.seed??1));
       assert.equal(await page.locator('#replayTurns details').count(),opts.turns);
+      assert.equal((await el('replayTurns').textContent()).split('隊友補位(回復10%CT)').length-1,run.summary.counts.ally);
       assert.deepEqual(await page.locator('#replayTurns summary b').allTextContents(),run.summary.damageByTurn.map(fmt));
       return describe(run);
     }

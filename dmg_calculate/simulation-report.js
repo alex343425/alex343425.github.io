@@ -130,7 +130,7 @@ function sections(run,summaryOnly=false) {
       (run.spirit?'　精靈槽 '+e.pointsBefore+' → '+e.pointsAfter:'')+
       (run.ultimate?'　ULT '+e.energyBefore+' → '+e.energyAfter:'');
     if (e.kind==='ally') {
-      lines.push(prefix+'　隊友補位');
+      lines.push(prefix+'　隊友補位(回復10%CT)');
       continue;
     }
     const notes=[];
