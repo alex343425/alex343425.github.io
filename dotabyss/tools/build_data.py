@@ -39,12 +39,16 @@ def match_key(text):
     return re.sub(r"\s+", "", normalize("NFKC", clean(text)))
 
 
-def ability_value(ability, effects, assets, objects):
+def ability_value(ability, effects, assets, objects, probability=False):
     effect = effects[ability["m_ability_effect_id"]]
     if effect["type"] == 902:
         return effect["value"] / 10
     asset = assets[f"AbilityEffectAsset_{effect['id']}"]
     parts = [objects[str(ptr["m_PathID"])] for ptr in asset["_subAssets"]]
+    if probability:
+        situation, = [p["_situationActionCount"] for p in parts if "_situationActionCount" in p]
+        assert situation["_probabilityType"] == 1, effect
+        return situation["_levelBasedProbability"][f"_level{ability['level']}"] / 10
     part, = [p for p in parts if "AbilityEffect_" in p["m_Name"]]
     assert part["_levelType"] == 0, effect
     value = part[f"_level{ability['level']}"]
@@ -53,6 +57,8 @@ def ability_value(ability, effects, assets, objects):
     if part["m_Name"].endswith("_RecoverHp"):
         assert value["_healType"] == 1, effect
         return value["_ratePerMille"] / 10
+    if part["m_Name"].endswith("_SkillCharge"):
+        return value["_chargeValue"] / 10
     buff, = value["_buffs"]
     ref = next(r for r in part["references"]["RefIds"]
                if r["rid"] == buff["parameterReference"]["rid"])
@@ -116,7 +122,8 @@ def category(kind, row):
     if kind != "accessory":
         return str(row[f"{kind}_type"])
     for suffix, key in (("指輪", "ring"), ("モニュメント", "monument"),
-                        ("タリスマン", "talisman"), ("髪飾り", "hair"), ("チャーム", "charm")):
+                        ("タリスマン", "talisman"), ("髪飾り", "hair"), ("かんざし", "hair"),
+                        ("チャーム", "charm")):
         if row["name"].endswith(suffix):
             return key
     raise ValueError(f"Unknown accessory type: {row['name']}")
@@ -159,11 +166,14 @@ def main():
             return
         detail = details[number]
         description = clean(detail["description"])
+        probability_pattern = r"\[ABILITY(\d+)\.SITUATION\.PROBABILITY\]"
+        probability_fields = set(re.findall(probability_pattern, description))
+        description = re.sub(probability_pattern, r"{\1}%", description)
         values = {}
         for field in set(PLACEHOLDER.findall(description)):
             definition, = [d for d in definitions[number] if d["display_order"] == int(field)]
             candidates = abilities[definition["enchantment_ability_no"]]
-            numbers = [ability_value(a, effects, raw["assets"], raw["objects"])
+            numbers = [ability_value(a, effects, raw["assets"], raw["objects"], field in probability_fields)
                        for a in candidates if a["weight"] > 0]
             assert numbers and None not in numbers, (detail, field)
             values[field] = sorted(set(numbers))
