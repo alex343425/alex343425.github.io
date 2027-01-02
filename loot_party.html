@@ -1556,7 +1556,10 @@ function displayResult(teamData, totalScore) {
     
     const leader = teamData.members[teamData.leaderIdx];
     const others = teamData.members.filter((_, i) => i !== teamData.leaderIdx);
+    // 只調整結果列順序，保留原隊伍及技能分配索引。
+    others.sort((a, b) => (b.char.aoe ? 1 : 0) - (a.char.aoe ? 1 : 0));
     const sortedMembers = [leader, ...others];
+    const roleHtml = (role, char) => role + (char.aoe ? '<br>全體' : '');
     
     const getPassives = (memObj) => {
         const idx = teamData.members.indexOf(memObj);
@@ -1588,10 +1591,11 @@ function displayResult(teamData, totalScore) {
         
         let rowClass = isLeader ? 'res-bg-green' : 'res-bg-white';
         if (m.char.isCustom) rowClass = 'res-bg-custom';
+        const role = isLeader ? '<strong>隊長</strong>' : (m.char.isCustom ? '<span style="color:#555;font-weight:bold;">固定<br>自訂</span>' : '隊員');
 
         return `
             <tr class="${rowClass}">
-                <td>${isLeader ? '<strong>隊長</strong>' : (m.char.isCustom ? '<span style="color:#555;font-weight:bold;">固定<br>自訂</span>' : '隊員')}</td>
+                <td>${roleHtml(role, m.char)}</td>
                 <td>
                     <div style="display:flex; align-items:center;">
                         <img src="./img/${m.char.id}.png" style="height:60px; margin-right:10px;" onerror="this.style.display='none'">
@@ -1633,7 +1637,7 @@ function displayResult(teamData, totalScore) {
 
         rows += `
             <tr class="res-bg-gold">
-                <td><strong>好友</strong></td>
+                <td>${roleHtml('<strong>好友</strong>', f.char)}</td>
                 <td>
                     <div style="display:flex; align-items:center;">
                         <img src="./img/${f.char.id}.png" style="height:60px; margin-right:10px;" onerror="this.style.display='none'">
