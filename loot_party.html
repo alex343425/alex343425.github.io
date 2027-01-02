@@ -234,7 +234,9 @@
         .char-card:hover { background-color: #f9f9f9; }
         .char-card img { width: auto; height: 60px; margin-right: 8px; object-fit: contain; }
         .char-info { flex: 1; min-width: 0; }
-        .char-name { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+        .char-name { display: flex; gap: 4px; font-weight: bold; white-space: nowrap; margin-bottom: 2px; }
+        .char-name > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+        .aoe-tag { color: #126a55; flex-shrink: 0; }
         .char-meta { color: #666; font-size: 11px; display: flex; align-items: center; flex-wrap: wrap; }
         .wep-val { color: #d35400; font-weight: bold; margin-right: 5px; }
         .condition-val { color: #888; font-size: 0.9em; font-weight: normal; }
@@ -380,6 +382,20 @@
                 <label style="font-weight: bold; color: #34495e; margin-left: 15px;">
                     <input type="checkbox" id="enableCustomChar" onchange="toggleCustomCharMode()"> 啟用固定自訂角色 (與好友互斥，百人1st一刀用)
                 </label>
+            </div>
+
+            <div class="filter-bar">
+                <label style="font-weight: bold; color: #126a55;">
+                    <input type="checkbox" id="enableMinAoe" onchange="document.getElementById('minAoe').disabled = !this.checked"> 保底全體攻擊
+                </label>
+                <select id="minAoe" aria-label="全體攻擊最低人數" disabled>
+                    <option>1</option>
+                    <option>2</option>
+                    <option>3</option>
+                    <option>4</option>
+                    <option>5</option>
+                </select>
+                <span>人（含我方隊長，不含好友）</span>
             </div>
 
             <div id="fixedLeaderPanel" class="fixed-leader-panel">
@@ -954,7 +970,7 @@ function renderColumn(container, chars, title, colIndex) {
             <input type="checkbox" class="char-checkbox ${colIndex <= 8 ? 'wc-char' : ''}" value="${c.id}" data-wep2="${c.wep2}" data-col="${colIndex}">
             <img src="./img/${c.id}.png" onerror="this.style.display='none'">
             <div class="char-info">
-                <div class="char-name" title="${c.name}">${c.name}</div>
+                <div class="char-name" title="${c.name}"><span>${c.name}</span>${c.aoe ? ' <span class="aoe-tag" title="全體攻擊">[全]</span>' : ''}</div>
                 <div class="char-meta">
                     ${wepDisplay}
                     ${slots}
@@ -1080,17 +1096,24 @@ function checkCondition(condStr, teamStats) {
     return true;
 }
 
-function getCombinations(array, size) {
-    function* doCombo(offset, combo) {
+function getCombinations(array, size, minAoe = 0) {
+    // 預先統計各位置之後可選的全體角色，跳過無法達標的分支。
+    const remainingAoe = new Array(array.length + 1).fill(0);
+    for (let i = array.length - 1; i >= 0; i--) {
+        remainingAoe[i] = remainingAoe[i + 1] + (array[i].aoe ? 1 : 0);
+    }
+    function* doCombo(offset, combo, needed) {
+        const slots = size - combo.length;
+        if (needed > slots || needed > remainingAoe[offset]) return;
         if (combo.length === size) {
             yield combo;
             return;
         }
-        for (let i = offset; i < array.length; i++) {
-            yield* doCombo(i + 1, combo.concat(array[i]));
+        for (let i = offset; i <= array.length - slots; i++) {
+            yield* doCombo(i + 1, combo.concat(array[i]), needed - (array[i].aoe ? 1 : 0));
         }
     }
-    return doCombo(0, []);
+    return doCombo(0, [], minAoe);
 }
 
 async function calculateBestTeam() {
@@ -1206,6 +1229,18 @@ async function calculateBestTeam() {
         return;
     }
 
+    // 自動隊長已包含在組合中，僅固定隊長需要先扣除。好友不佔我方名額。
+    const minAoe = document.getElementById('enableMinAoe').checked
+        ? Number(document.getElementById('minAoe').value) : 0;
+    const leaderAoe = fixedLeaderChar?.aoe ? 1 : 0;
+    const requiredAoe = Math.max(0, minAoe - leaderAoe);
+    const availableAoe = Math.min(requiredSubCount, poolChars.filter(c => c.aoe).length);
+    if (availableAoe < requiredAoe) {
+        resultSection.style.display = 'none';
+        alert(`全體攻擊角色過少！我方最多可安排 ${availableAoe + leaderAoe} 人，保底需 ${minAoe} 人（不含好友）。`);
+        return;
+    }
+
     if (poolChars.length < requiredSubCount) {
         alert(`請至少再選擇 ${requiredSubCount} 名角色！`);
         return;
@@ -1266,6 +1301,9 @@ async function calculateBestTeam() {
         });
 
         scoredChars.sort((a, b) => b.memberScore - a.memberScore);
+        // 40 人篩選也要保留足夠的全體角色。
+        scoredChars.filter(item => item.char.aoe).slice(0, requiredAoe)
+            .forEach(item => mandatoryIds.add(item.char.id));
 
         const finalPool = [];
         const addedIds = new Set();
@@ -1315,7 +1353,13 @@ async function calculateBestTeam() {
         }
     }
 
-    const totalCombinations = Math.min(getCombinationCount(effectivePool.length, requiredSubCount), 10000000);
+    const aoeCount = effectivePool.filter(c => c.aoe).length;
+    let totalCombinations = 0;
+    for (let n = requiredAoe; n <= requiredSubCount; n++) {
+        totalCombinations += getCombinationCount(aoeCount, n)
+            * getCombinationCount(effectivePool.length - aoeCount, requiredSubCount - n);
+    }
+    totalCombinations = Math.min(totalCombinations, 10000000);
     updateProgressUI(0, totalCombinations, "計算中...");
     await new Promise(r => setTimeout(r, 10));
 
@@ -1324,7 +1368,7 @@ async function calculateBestTeam() {
     let combinationsProcessed = 0;
     let lastYieldTime = performance.now();
 
-    const generator = getCombinations(effectivePool, requiredSubCount);
+    const generator = getCombinations(effectivePool, requiredSubCount, requiredAoe);
     
     for (const subTeam of generator) {
         combinationsProcessed++;
